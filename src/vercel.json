@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/match/expirar",
+      "schedule": "*/15 * * * *"
+    }
+  ]
+}

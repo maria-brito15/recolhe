@@ -1,0 +1,158 @@
+@import "tailwindcss";
+
+/* ============================================================
+   RECOLHE — design tokens
+   Paleta clara e acolhedora: creme quente + lima-colheita + âmbar-mel
+   ============================================================ */
+
+:root {
+  --color-creme: #fbf8f0;
+  --color-creme-alto: #f3eee0;
+  --color-creme-alto-2: #ece4d0;
+  --color-grafite: #2b2a22;
+  --color-grafite-suave: #6b6a5c;
+  --color-lima: #6f9a2e;
+  --color-lima-alta: #5c8324;
+  --color-lima-escura: #46671b;
+  --color-lima-clara: #e4efd2;
+  --color-ambar: #c8811f;
+  --color-ambar-alta: #a8690f;
+  --color-ambar-clara: #f7e6c8;
+  --color-ardosia: #4d6b6a;
+  --color-ardosia-alta: #375251;
+  --color-vermelho: #b8453a;
+  --color-linha: #e3dcc8;
+
+  --background: var(--color-creme);
+  --foreground: var(--color-grafite);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-creme: var(--color-creme);
+  --color-creme-alto: var(--color-creme-alto);
+  --color-creme-alto-2: var(--color-creme-alto-2);
+  --color-grafite: var(--color-grafite);
+  --color-grafite-suave: var(--color-grafite-suave);
+  --color-lima: var(--color-lima);
+  --color-lima-alta: var(--color-lima-alta);
+  --color-lima-escura: var(--color-lima-escura);
+  --color-lima-clara: var(--color-lima-clara);
+  --color-ambar: var(--color-ambar);
+  --color-ambar-alta: var(--color-ambar-alta);
+  --color-ambar-clara: var(--color-ambar-clara);
+  --color-ardosia: var(--color-ardosia);
+  --color-ardosia-alta: var(--color-ardosia-alta);
+  --color-vermelho: var(--color-vermelho);
+  --color-linha: var(--color-linha);
+
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-jetbrains);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-lima-clara);
+  color: var(--color-lima-escura);
+}
+
+/* Etiqueta de feira: canto cortado, como uma etiqueta de preço pendurada */
+.etiqueta {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 18px),
+    calc(100% - 18px) 100%,
+    0 100%
+  );
+}
+
+.etiqueta-furo {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-creme);
+  box-shadow: inset 0 1px 2px rgba(43, 42, 34, 0.15);
+}
+
+/* Textura sutil de trama, evocando caixotes de feira, sem ser decoração vazia */
+.textura-trama {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(43, 42, 34, 0.012) 0px,
+    rgba(43, 42, 34, 0.012) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.tipo-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* foco visível acessível */
+:focus-visible {
+  outline: 2px solid var(--color-lima-alta);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes subir-suave {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.anim-subir {
+  animation: subir-suave 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes pulso-vivo {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.anim-pulso {
+  animation: pulso-vivo 1.8s ease-in-out infinite;
+}
+
+/* Scrollbar discreta no tema claro */
+* {
+  scrollbar-color: var(--color-lima) var(--color-creme-alto);
+  scrollbar-width: thin;
+}
+
