@@ -1,40 +1,11 @@
-// prisma/seed.ts
-//
-// Popula o banco com um cenário de demonstração completo e coerente do
-// ReColhe: estabelecimentos e instituições em Belo Horizonte (sede da
-// PUC Minas), um usuário por entidade + um admin, excedentes em todos os
-// status possíveis e matches cobrindo o ciclo de vida inteiro (fila,
-// pendente, confirmado, concluído, cancelado, expirado) — incluindo
-// métricas de impacto ambiental já calculadas nos matches concluídos,
-// para que o dashboard e os relatórios tenham o que mostrar assim que o
-// projeto sobe pela primeira vez.
-//
-// Idempotente: pode ser rodado várias vezes (`npm run db:seed`) sem
-// duplicar dados — usa `upsert` por email/id e limpa apenas as tabelas
-// transacionais (excedentes/matches) a cada execução, preservando o
-// restante do histórico administrativo (logs, webhooks) se já existir.
+// prisma/seed.tsimport "dotenv/config";
 
-// Carrega o .env manualmente ANTES de qualquer outro import ser
-// processado. O `next dev` faz isso sozinho, mas rodar este script via
-// `tsx prisma/seed.ts` é Node puro — sem esse carregamento, `lib/db.ts`
-// não encontra DATABASE_URL e falha ao instanciar o Prisma Client.
-import "dotenv/config";
-
-// Reaproveita exatamente o mesmo cliente Prisma (com o driver adapter
-// pg já configurado) que o resto da aplicação usa em src/lib/db.ts. O
-// Prisma 7 exige um adapter explícito para conectar ao Postgres — um
-// `new PrismaClient()` "cru" aqui falharia com
-// "PrismaClient was instantiated without any options. A driver adapter
-// is required to connect to your database."
 import { prisma } from "../src/lib/db";
 import bcrypt from "bcryptjs";
 
 const SALT_ROUNDS = 12;
 const SENHA_PADRAO = "recolhe123";
 
-// Coordenadas reais de Belo Horizonte e região metropolitana, escolhidas
-// para gerar distâncias variadas (de ~1km a ~20km) entre estabelecimentos
-// e instituições, o suficiente para exercitar o matching por proximidade.
 const LOCAIS = {
   feiraCentral: { latitude: -19.9227, longitude: -43.9451 }, // Mercado Central, BH
   mercadoSavassi: { latitude: -19.9386, longitude: -43.9375 }, // Savassi, BH
@@ -80,9 +51,6 @@ async function main() {
 
   const senhaHash = await bcrypt.hash(SENHA_PADRAO, SALT_ROUNDS);
 
-  // ---------------------------------------------------------------------
-  // 1. Admin
-  // ---------------------------------------------------------------------
   const admin = await prisma.usuario.upsert({
     where: { email: "admin@recolhe.com" },
     update: {},
@@ -95,9 +63,6 @@ async function main() {
   });
   console.log(`Admin criado: ${admin.email}`);
 
-  // ---------------------------------------------------------------------
-  // 2. Estabelecimentos + usuários vinculados
-  // ---------------------------------------------------------------------
   const feira = await prisma.estabelecimento.upsert({
     where: { id: "seed-estab-feira-central" },
     update: {},
@@ -169,9 +134,6 @@ async function main() {
 
   console.log("3 estabelecimentos criados: feira, mercado, produtor");
 
-  // ---------------------------------------------------------------------
-  // 3. Instituições + usuários vinculados
-  // ---------------------------------------------------------------------
   const ong = await prisma.instituicao.upsert({
     where: { id: "seed-inst-ong-barro-preto" },
     update: {},
@@ -244,20 +206,14 @@ async function main() {
     },
   });
 
-  console.log("3 instituições criadas: ONG, banco de alimentos, cozinha solidária");
+  console.log(
+    "3 instituições criadas: ONG, banco de alimentos, cozinha solidária",
+  );
 
-  // ---------------------------------------------------------------------
-  // 4. Excedentes e matches
-  //
-  // Limpamos e recriamos essas duas tabelas a cada execução, já que são
-  // dados transacionais (não faz sentido "upsert" um excedente de
-  // demonstração — é mais simples e previsível recomeçar do zero aqui).
-  // ---------------------------------------------------------------------
   await prisma.match.deleteMany({});
   await prisma.excedente.deleteMany({});
   console.log("Excedentes e matches anteriores limpos");
 
-  // --- Excedente 1: DISPONÍVEL, ainda sem match algum ---
   await prisma.excedente.create({
     data: {
       estabelecimentoId: feira.id,
@@ -268,11 +224,6 @@ async function main() {
     },
   });
 
-  // --- Excedente 2: DISPONÍVEL, com as 3 instituições PENDENTES ao mesmo
-  //     tempo (limite máximo de convites ativos simultâneos do sistema) —
-  //     é o cenário mais rico para demonstrar a fila ao vivo: dá pra
-  //     confirmar/cancelar/expirar qualquer uma das três e observar que,
-  //     como não há ninguém em FILA atrás delas, nada é promovido depois. ---
   const excedenteComFila = await prisma.excedente.create({
     data: {
       estabelecimentoId: mercado.id,
@@ -333,10 +284,6 @@ async function main() {
     },
   });
 
-  // --- Excedente 2b: DISPONÍVEL, com 1 PENDENTE + 2 na FILA de espera —
-  //     complementa o cenário acima mostrando o outro caso possível: a
-  //     fila de espera de verdade, que avança automaticamente quando o
-  //     match PENDENTE da vez é confirmado, cancelado ou expira. ---
   const excedenteComFilaDeEspera = await prisma.excedente.create({
     data: {
       estabelecimentoId: produtor.id,
@@ -395,7 +342,6 @@ async function main() {
     },
   });
 
-  // --- Excedente 3: RESERVADO, com match CONFIRMADO ---
   const excedenteReservado = await prisma.excedente.create({
     data: {
       estabelecimentoId: produtor.id,
@@ -406,9 +352,6 @@ async function main() {
     },
   });
 
-  // distBancoProdutor já foi calculada acima, ao montar o Excedente 2b
-  // (mesmo par estabelecimento/instituição — Hortifruti Vale Verde ↔
-  // Banco de Alimentos Cidade Nova).
   await prisma.match.create({
     data: {
       excedenteId: excedenteReservado.id,
@@ -419,9 +362,6 @@ async function main() {
     },
   });
 
-  // --- Excedentes 4 e 5: COLETADOS, com matches CONCLUÍDOS e impacto
-  //     ambiental já calculado (para o dashboard/relatório ODS terem
-  //     números reais desde o primeiro acesso) ---
   const excedenteColetado1 = await prisma.excedente.create({
     data: {
       estabelecimentoId: feira.id,
@@ -475,7 +415,6 @@ async function main() {
     },
   });
 
-  // --- Excedente 6: EXPIRADO (ninguém retirou a tempo), com match EXPIRADO ---
   const excedenteExpirado = await prisma.excedente.create({
     data: {
       estabelecimentoId: produtor.id,
@@ -497,7 +436,6 @@ async function main() {
     },
   });
 
-  // --- Excedente 7: DISPONÍVEL, com um match CANCELADO no histórico ---
   const excedenteComCancelado = await prisma.excedente.create({
     data: {
       estabelecimentoId: feira.id,
@@ -523,9 +461,6 @@ async function main() {
     "11 matches criados, cobrindo todo o ciclo de vida (fila de espera, 3 pendentes simultâneos, confirmado, concluído, cancelado, expirado)",
   );
 
-  // ---------------------------------------------------------------------
-  // 5. Preferências de notificação (uma por usuário não-admin)
-  // ---------------------------------------------------------------------
   const usuariosParaPreferencia = await prisma.usuario.findMany({
     where: { role: { in: ["ESTABELECIMENTO", "INSTITUICAO"] } },
     select: { id: true },
@@ -548,7 +483,9 @@ async function main() {
 
   console.log("\nSeed concluído.");
   console.log("─────────────────────────────────────────────");
-  console.log("Contas de demonstração (senha para todas: " + SENHA_PADRAO + ")");
+  console.log(
+    "Contas de demonstração (senha para todas: " + SENHA_PADRAO + ")",
+  );
   console.log("─────────────────────────────────────────────");
   console.log("  Admin:        admin@recolhe.com");
   console.log("  Feira:        feira@recolhe.com");
@@ -567,8 +504,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-    // O pool de conexões do adapter pg pode manter o processo Node vivo
-    // mesmo após $disconnect(); forçamos a saída para o script não ficar
-    // "pendurado" no terminal depois de terminar.
     process.exit(process.exitCode ?? 0);
   });
