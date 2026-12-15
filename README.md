@@ -1,241 +1,170 @@
-# 🥗 ReColhe
+# ReColhe
 
-**Antes de virar lixo, vira comida na mesa de alguém.**
+**Português** · [English](README.en.md)
 
-A ReColhe é uma plataforma preditiva que conecta excedentes de alimentos — de feiras, mercados e produtores — a ONGs, bancos de alimentos e cozinhas solidárias, priorizando quem está mais perto, na hora certa. Além de reduzir o desperdício, a plataforma mede o impacto ambiental e social gerado por cada doação.
+**Antes de virar lixo, vira comida na mesa de alguém.** A ReColhe conecta excedentes de feiras, mercados e produtores a ONGs, bancos de alimentos e cozinhas solidárias próximas, e mede o impacto ambiental e social de cada doação. Projeto acadêmico.
 
-> Projeto acadêmico construído com Next.js 16 (App Router), Prisma 7 + PostgreSQL e IA generativa (Gemini) para previsão de excedente e estimativa de impacto ambiental.
+![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
 
----
+## Sumário
 
-## 📑 Sumário
+- [Funcionalidades](#funcionalidades)
+- [Tecnologias](#tecnologias)
+- [Como funciona](#como-funciona)
+- [Como executar](#como-executar)
+- [Estrutura do projeto](#estrutura-do-projeto)
+- [Modelo de dados](#modelo-de-dados)
+- [API](#api)
+- [Decisões de implementação](#decisões-de-implementação)
+- [Segurança](#segurança)
 
-- [Visão geral](#-visão-geral)
-- [Como funciona](#-como-funciona)
-- [Stack técnica](#-stack-técnica)
-- [Arquitetura](#-arquitetura)
-- [Modelo de dados](#-modelo-de-dados)
-- [Estrutura de pastas](#-estrutura-de-pastas)
-- [Endpoints da API](#-endpoints-da-api)
-- [Como rodar o projeto](#-como-rodar-o-projeto)
-- [Variáveis de ambiente](#-variáveis-de-ambiente)
-- [Scripts disponíveis](#-scripts-disponíveis)
-- [Segurança](#-segurança)
-- [Observabilidade](#-observabilidade)
-- [Roadmap](#-roadmap)
+## Funcionalidades
 
----
+- Cadastro de excedentes, com tipo, quantidade e prazo de retirada
+- Convites às instituições próximas, em fila e com prazo de confirmação
+- Previsão de excedentes com IA
+- Relatório de impacto em PDF ou CSV: CO₂, água virtual, área agrícola e refeições
+- Mapas com rotas reais
+- Avisos por e-mail, com preferências por tipo de evento
+- Painel administrativo com usuários, registros, erros, desempenho e webhooks
 
-## 🌱 Visão geral
+## Tecnologias
 
-Todos os dias, feiras, mercados e produtores descartam alimentos que ainda poderiam alimentar pessoas — enquanto ONGs, bancos de alimentos e cozinhas solidárias precisam desse insumo para funcionar. O problema não é falta de comida, é falta de **conexão em tempo hábil**.
+| Camada | Escolha |
+|---|---|
+| Framework | Next.js 16 (App Router) e React 19 |
+| Linguagem | TypeScript |
+| Estilos | Tailwind CSS 4 |
+| Banco de dados | PostgreSQL com Prisma 7 |
+| Autenticação | NextAuth v5 e bcrypt |
+| Validação | Zod |
+| IA | Google Gemini |
+| Mapas e rotas | Leaflet, OpenStreetMap e OpenRouteService |
+| E-mail | Resend |
+| Hospedagem | Vercel, com tarefas agendadas |
 
-A ReColhe resolve isso com três peças centrais:
+## Como funciona
 
-1. **Cadastro de excedentes** — o estabelecimento registra o que sobrou (tipo de alimento, quantidade em kg, prazo de retirada).
-2. **Motor de matching geoespacial** — instituições próximas e com capacidade disponível são convidadas a retirar, em uma fila com prazo de confirmação.
-3. **Relatório de impacto (ODS)** — cada doação concluída gera métricas de CO₂ evitado, água virtual poupada, área agrícola preservada e refeições possíveis, mapeadas aos Objetivos de Desenvolvimento Sustentável da ONU.
+1. O estabelecimento cadastra o excedente.
+2. O sistema busca instituições no raio definido, primeiro em linha reta (Haversine) e depois pela rota real.
+3. Até três instituições recebem o convite ao mesmo tempo, e as outras aguardam na fila.
+4. Cada convite vale por 2 horas. Se expirar ou for cancelado, a próxima da fila é chamada.
+5. Depois da coleta, o sistema calcula o impacto da doação.
 
-## 🔄 Como funciona
+A ordem da fila usa um sorteio ponderado pela proximidade (algoritmo de Efraimidis-Spirakis). Quem está perto tem mais chance, mas a mesma instituição não fica sempre em primeiro.
 
+## Como executar
+
+```bash
+git clone https://github.com/maria-brito15/recolhe.git
+cd recolhe
 ```
-Estabelecimento          Motor de Matching              Instituição
-   cadastra    ─────▶   busca candidatos no raio   ─────▶  recebe convite
-  o excedente            (Haversine + rota real)          (fila com prazo)
-                                  │
-                                  ▼
-                      sorteio ponderado por proximidade
-                        (mais perto = maior chance,
-                         não é sempre o 1º da fila)
-                                  │
-                                  ▼
-                    instituição confirma ──▶ coleta ──▶ métricas de impacto
-                                  │                          geradas por IA
-                                  ▼
-                  se expira ou é cancelado, promove
-                  automaticamente a próxima da fila
+
+É preciso ter Node.js 20.9+ e PostgreSQL.
+
+```bash
+npm install
+cp .env.example .env
+npm run prisma:migrate
+npm run db:seed          # opcional: dados de demonstração
+npm run dev              # http://localhost:3000
 ```
 
-**Destaques do fluxo:**
+### Variáveis de ambiente
 
-- Cada excedente pode gerar até **3 convites ativos simultâneos** (`PENDENTE`), com os demais candidatos organizados em **fila de espera** (`FILA`).
-- Cada convite tem **prazo de 2 horas** para confirmação; expirando, a próxima instituição da fila é promovida automaticamente.
-- Um **cron job** (`/api/match/expirar`, a cada 15 min) varre e expira convites vencidos.
-- A ordenação da fila não é "mais perto sempre primeiro": usa um sorteio ponderado (algoritmo de Efraimidis-Spirakis) para distribuir chances entre instituições próximas, evitando que a mesma instituição monopolize sempre a primeira posição.
-- A distância inicial é calculada por Haversine (rápida, para todo o conjunto de instituições); os melhores candidatos são então refinados com **distância de rota real** via OpenRouteService, com fallback automático caso o serviço externo esteja indisponível.
+| Variável | Descrição |
+|---|---|
+| `DATABASE_URL` | Conexão com o PostgreSQL |
+| `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Segredo das sessões e endereço da aplicação |
+| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME` | Endereço público e nome exibido |
+| `MATCH_RAIO_KM_PADRAO` | Raio de busca, em km |
+| `GEMINI_API_KEY`, `GEMINI_MODEL` | IA, opcional |
+| `OPENROUTESERVICE_API_KEY` | Rotas reais, opcional |
+| `NEXT_PUBLIC_OSM_TILE_URL` | Servidor dos mapas |
+| `CRON_SECRET` | Protege as tarefas agendadas |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Envio de e-mails, opcional |
 
-## 🛠 Stack técnica
+Sem as chaves de IA e de rotas, o sistema usa cálculos próprios no lugar.
 
-| Camada               | Tecnologia                                                                       |
-| -------------------- | -------------------------------------------------------------------------------- |
-| Framework            | [Next.js 16](https://nextjs.org) (App Router, Server Components, Route Handlers) |
-| Linguagem            | TypeScript                                                                       |
-| UI                   | React 19, Tailwind CSS 4                                                         |
-| Mapas                | Leaflet / React-Leaflet + tiles OpenStreetMap                                    |
-| Banco de dados       | PostgreSQL                                                                       |
-| ORM                  | Prisma 7 (com adapter `@prisma/adapter-pg`)                                      |
-| Autenticação         | NextAuth v5 (Credentials + JWT), senhas com bcrypt                               |
-| Validação            | Zod                                                                              |
-| IA generativa        | Google Gemini (previsão de excedente e estimativa de fatores ambientais)         |
-| Geolocalização/rotas | OpenRouteService (matriz de distâncias reais)                                    |
-| E-mail transacional  | Resend                                                                           |
-| Deploy               | Vercel (incl. Cron Jobs)                                                         |
+### Scripts
 
-## 🏗 Arquitetura
+| Comando | O que faz |
+|---|---|
+| `npm run build` | Gera a versão de produção |
+| `npm start` | Inicia a versão de produção |
+| `npm run lint` | Executa o ESLint |
+| `npm run prisma:deploy` | Aplica as migrações em produção |
+| `npm run prisma:studio` | Abre o Prisma Studio |
 
-O projeto segue uma separação clara de responsabilidades dentro do App Router:
-
-- **`app/api/**`** — Route Handlers finos: validam entrada (Zod), checam autenticação/autorização e delegam para os _services_.
-- **`services/**`** — regra de negócio (matching, geração de relatórios ODS, envio de notificações, webhooks, monitoramento, admin).
-- **`lib/**`** — infraestrutura reutilizável: cache, geo, IA, e-mail, PDF/CSV, logger, proteção SSRF, cliente Prisma.
-- **`components/**`** — UI (design system próprio + páginas específicas de dashboard/admin).
-- **`prisma/`** — schema, migrations versionadas e seed de dados de demonstração.
-
-Alguns pontos de destaque de engenharia:
-
-- **Cache em memória com invalidação por chave/entidade** (`lib/cache`), usado em listagens de excedentes, matches e métricas administrativas — reduz carga no banco sem introduzir dependência externa (Redis) para o escopo do projeto.
-- **Fallback resiliente de IA**: previsão de excedente e cálculo de fatores ambientais (água virtual, CO₂, área agrícola) usam Gemini, mas caem automaticamente para uma heurística determinística se a IA estiver indisponível — o sistema nunca trava por causa de um provedor externo.
-- **Sistema de webhooks assinados (HMAC)** para integrações externas, com fila de reentrega, backoff e proteção anti-SSRF (bloqueia URLs que resolvam para IPs privados/rede interna, revalidando DNS a cada envio).
-- **Monitoramento próprio**: erros da aplicação são agrupados por hash (mensagem + stack) em `ErroSistema`, e métricas de desempenho por rota/hora são agregadas em `MetricaRota` — um mini-APM interno, sem dependência de serviço pago.
-- **Notificações por e-mail configuráveis por usuário**, com preferências por tipo de evento e fila de reenvio em caso de falha.
-
-## 🗃 Modelo de dados
-
-Principais entidades (veja `prisma/schema.prisma` para o detalhamento completo):
-
-- **`Usuario`** — conta de acesso (papel: `ESTABELECIMENTO`, `INSTITUICAO` ou `ADMIN`), vinculada a um `Estabelecimento` ou `Instituicao`.
-- **`Estabelecimento`** — feira, mercado ou produtor; possui geolocalização e excedentes.
-- **`Instituicao`** — ONG, banco de alimentos ou cozinha solidária; possui geolocalização e capacidade opcional em kg.
-- **`Excedente`** — lote de alimento disponível (tipo, quantidade, prazo), com status `DISPONIVEL → RESERVADO → COLETADO` (ou `EXPIRADO`).
-- **`Match`** — o convite/relação entre um excedente e uma instituição, com posição na fila, distância, prazo de expiração e métricas de impacto (água virtual, CO₂ evitado, área agrícola), passando por `FILA → PENDENTE → CONFIRMADO → CONCLUIDO` (ou `CANCELADO`/`EXPIRADO`).
-- **`WebhookSubscription` / `WebhookEntrega`** — integrações externas orientadas a eventos.
-- **`NotificacaoEmail` / `PreferenciaNotificacao`** — notificações transacionais e opt-in por evento.
-- **`ErroSistema` / `MetricaRota`** — observabilidade interna.
-- **`Log`** — trilha de auditoria de ações sensíveis dos usuários.
-
-## 📁 Estrutura de pastas
+## Estrutura do projeto
 
 ```
 src/
-├── app/
-│   ├── (auth)/            # login, registro
-│   ├── (site)/             # dashboard, excedentes, cadastro, preferências, sobre
-│   ├── admin/               # painel administrativo (logs, monitoramento, webhooks, usuários)
-│   ├── api/                 # Route Handlers (REST)
-│   └── docs/                 # documentação da API (OpenAPI)
-├── components/               # design system + componentes de página
-├── lib/
-│   ├── ai/                  # integração Gemini (previsão + métricas ambientais)
-│   ├── cache/                 # cache em memória com TTL e invalidação
-│   ├── geo/                   # Haversine + OpenRouteService
-│   ├── http/                  # respostas padronizadas, SSRF guard, auth de cron
-│   ├── schemas/                # validação Zod por domínio
-│   └── hooks/                  # hooks de dados para o client
-├── services/                  # regra de negócio por domínio
-└── types/                     # tipos compartilhados (domínio, API, admin)
-
+├── app/            # páginas, painel administrativo e rotas da API
+├── components/     # componentes de interface
+├── services/       # regras de negócio por assunto
+├── lib/            # IA, cache, mapas, e-mail, validação e segurança
+└── types/          # tipos compartilhados
 prisma/
-├── schema.prisma
+├── schema.prisma   # modelo de dados
 ├── migrations/
-└── seed.ts
+└── seed.ts         # dados de demonstração
 ```
 
-## 🔌 Endpoints da API
+## Modelo de dados
 
-A API é REST, documentada via OpenAPI em [`/api/docs`](http://localhost:3000/api/docs) (spec em `src/lib/openapi/spec.json`) e navegável em `/docs`.
+| Entidade | Papel |
+|---|---|
+| `Usuario` | Conta de estabelecimento, instituição ou administrador |
+| `Estabelecimento` | Feira, mercado ou produtor |
+| `Instituicao` | ONG, banco de alimentos ou cozinha solidária |
+| `Excedente` | Lote de alimento: `DISPONIVEL` → `RESERVADO` → `COLETADO`, ou `EXPIRADO` |
+| `Match` | Convite: `FILA` → `PENDENTE` → `CONFIRMADO` → `CONCLUIDO`, ou `CANCELADO` e `EXPIRADO` |
+| `WebhookSubscription`, `WebhookEntrega` | Integrações externas |
+| `NotificacaoEmail`, `PreferenciaNotificacao` | Avisos por e-mail |
+| `ErroSistema`, `MetricaRota`, `Log` | Monitoramento e auditoria |
 
-| Domínio          | Rotas principais                                                                                  |
-| ---------------- | ------------------------------------------------------------------------------------------------- |
-| Autenticação     | `POST /api/auth/registrar`, `/api/auth/[...nextauth]`                                             |
-| Estabelecimentos | `GET/POST /api/estabelecimentos`, `GET/PATCH /api/estabelecimentos/:id`                           |
-| Instituições     | `GET/POST /api/instituicoes`, `GET/PATCH /api/instituicoes/:id`, `GET /api/instituicoes/:id/rota` |
-| Excedentes       | `GET/POST /api/excedentes`, `GET/PATCH/DELETE /api/excedentes/:id`                                |
-| Matching         | `GET/POST /api/match`, `GET/PATCH /api/match/:id`, `POST /api/match/expirar` (cron)               |
-| Previsão         | `POST /api/previsao` (previsão de excedente via IA)                                               |
-| Relatórios       | `GET /api/relatorios/ods` (PDF/CSV com métricas ODS)                                              |
-| Métricas         | `GET /api/metrics` (métricas públicas agregadas)                                                  |
-| Notificações     | `GET/PATCH /api/usuario/preferencia-notificacao`, `POST /api/notificacoes/reentregar`             |
-| Webhooks         | `POST /api/webhooks/reentregar` + CRUD completo em `/api/admin/webhooks`                          |
-| Admin            | dashboard, logs, monitoramento de erros e desempenho, gestão de usuários e notificações           |
+## API
 
-Todas as rotas administrativas exigem sessão com `role = ADMIN`; rotas de cron exigem o header `Authorization: Bearer <CRON_SECRET>`.
+A documentação completa fica em `/docs`, com a aplicação em execução.
 
-## 🚀 Como rodar o projeto
+| Assunto | Rotas |
+|---|---|
+| Autenticação | `/api/auth/registrar`, `/api/auth/[...nextauth]` |
+| Estabelecimentos | `/api/estabelecimentos`, `/api/estabelecimentos/:id` |
+| Instituições | `/api/instituicoes`, `/api/instituicoes/:id`, `/api/instituicoes/:id/rota` |
+| Excedentes | `/api/excedentes`, `/api/excedentes/:id` |
+| Convites | `/api/match`, `/api/match/:id`, `/api/match/expirar` |
+| Previsão | `/api/previsao` |
+| Relatório | `/api/relatorios/ods` |
+| Métricas públicas | `/api/metrics` |
+| Notificações | `/api/usuario/preferencia-notificacao`, `/api/notificacoes/reentregar` |
+| Webhooks | `/api/admin/webhooks`, `/api/webhooks/reentregar` |
 
-### Pré-requisitos
+As rotas administrativas exigem o perfil `ADMIN`. As tarefas agendadas exigem o cabeçalho `Authorization: Bearer <CRON_SECRET>`.
 
-- Node.js **≥ 20.9**
-- PostgreSQL (local, Docker ou serviço gerenciado)
-- Chave de API do Google Gemini (opcional — há fallback heurístico)
-- Chave da OpenRouteService (opcional — há fallback por Haversine)
-- Chave da Resend (opcional — necessária apenas para envio de e-mails reais)
+## Decisões de implementação
 
-### Passo a passo
+- **Rotas finas.** As rotas validam a entrada e a permissão. As regras ficam em `services/`.
+- **Serviços externos opcionais.** Se a IA ou o serviço de rotas falhar, um cálculo próprio assume.
+- **Cache em memória.** Reduz as consultas ao banco sem exigir um serviço como o Redis.
+- **Monitoramento próprio.** Erros são agrupados, e o desempenho de cada rota é medido por hora no próprio banco.
 
-```bash
-# 1. Instalar dependências
-npm install
+## Segurança
 
-# 2. Configurar variáveis de ambiente
-cp .env.example .env
-# edite o .env com sua DATABASE_URL e demais chaves
+- Senhas protegidas com bcrypt e sessões em JWT
+- Permissões por perfil em cada rota sensível
+- Webhooks assinados com HMAC, com novas tentativas em caso de falha
+- Bloqueio de webhooks para endereços internos (proteção contra SSRF), com nova verificação de DNS a cada envio
+- Comparação de segredos em tempo constante
+- Registro de auditoria das ações importantes
 
-# 3. Rodar as migrations
-npm run prisma:migrate
+---
 
-# 4. (Opcional) Popular o banco com dados de demonstração
-npm run db:seed
-
-# 5. Subir o servidor de desenvolvimento
-npm run dev
-```
-
-Acesse [http://localhost:3000](http://localhost:3000).
-
-## 🔑 Variáveis de ambiente
-
-| Variável                          | Descrição                                                     |
-| --------------------------------- | ------------------------------------------------------------- |
-| `DATABASE_URL`                    | String de conexão do PostgreSQL                               |
-| `NEXTAUTH_SECRET`                 | Segredo usado para assinar sessões JWT                        |
-| `NEXTAUTH_URL`                    | URL base da aplicação (para o NextAuth)                       |
-| `NODE_ENV`                        | Ambiente de execução                                          |
-| `NEXT_PUBLIC_APP_URL`             | URL pública usada por chamadas server-to-server               |
-| `NEXT_PUBLIC_APP_NAME`            | Nome da aplicação exibido na UI                               |
-| `MATCH_RAIO_KM_PADRAO`            | Raio padrão (km) de busca de instituições no matching         |
-| `GEMINI_API_KEY` / `GEMINI_MODEL` | Credenciais do motor de previsão e métricas ambientais por IA |
-| `OPENROUTESERVICE_API_KEY`        | Chave para cálculo de distância/rota real                     |
-| `NEXT_PUBLIC_OSM_TILE_URL`        | URL do tile server usado nos mapas                            |
-| `CRON_SECRET`                     | Segredo que protege as rotas de cron/manutenção               |
-| `RESEND_API_KEY` / `EMAIL_FROM`   | Credenciais para envio de e-mails transacionais               |
-
-## 📜 Scripts disponíveis
-
-| Script                    | Descrição                                        |
-| ------------------------- | ------------------------------------------------ |
-| `npm run dev`             | Inicia o servidor de desenvolvimento             |
-| `npm run build`           | Gera o build de produção                         |
-| `npm run start`           | Sobe o servidor em modo produção                 |
-| `npm run lint`            | Roda o ESLint                                    |
-| `npm run prisma:generate` | Gera o Prisma Client                             |
-| `npm run prisma:migrate`  | Aplica migrations em ambiente de desenvolvimento |
-| `npm run prisma:deploy`   | Aplica migrations em produção                    |
-| `npm run prisma:studio`   | Abre o Prisma Studio                             |
-| `npm run db:seed`         | Popula o banco com dados de demonstração         |
-
-## 🔒 Segurança
-
-- Senhas armazenadas com **bcrypt**; sessões via **JWT** (NextAuth v5).
-- **Proteção anti-SSRF** nas URLs de webhook: valida host contra listas de bloqueio e resolve DNS para rejeitar IPs de rede privada/interna (incluindo o endpoint de metadados de nuvem 169.254.169.254), revalidando a cada disparo para mitigar DNS rebinding.
-- **Assinatura HMAC** dos payloads de webhook, permitindo que o consumidor valide a autenticidade da entrega.
-- Comparação de segredos em **tempo constante** (`timingSafeEqual`) na autenticação das rotas de cron.
-- Autorização por papel (`ESTABELECIMENTO` / `INSTITUICAO` / `ADMIN`) aplicada em cada rota sensível.
-- Trilha de auditoria (`Log`) para ações relevantes (login, geração de matches, cancelamentos etc.).
-
-## 📊 Observabilidade
-
-- **Erros da aplicação** são capturados, agrupados por hash e classificados por nível (`WARN`/`ERROR`/`FATAL`) na tabela `ErroSistema`, visíveis no painel `/admin/monitoramento`.
-- **Métricas de desempenho por rota** (total de requisições, erros, duração média/máxima) são agregadas por hora em `MetricaRota`.
-- **Webhooks e e-mails** têm status, tentativas e histórico de entrega rastreáveis para diagnóstico de falhas de integração.
-
-<p align="center">Feito com 💚 para reduzir o desperdício de alimentos e aproximar quem doa de quem precisa.</p>
+Desenvolvido por [Maria Brito](https://mariabdev.netlify.app/)
