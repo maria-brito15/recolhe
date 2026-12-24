@@ -167,4 +167,4 @@ Admin routes require the `ADMIN` role. Scheduled jobs require the `Authorization
 
 ---
 
-Developed by [Maria Brito](https://mariabdev.netlify.app/)
+Developed by [Maria Brito](https://dudabrito.netlify.app/)
