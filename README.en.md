@@ -244,6 +244,6 @@ TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test np
 
 ---
 
-Developed by [Maria Brito](https://dudabrito.netlify.app/)
+Developed by [Duda P. Brito](https://dudabrito.netlify.app/)
 
 If this project helped you, [buy me a coffee on Ko-fi](https://ko-fi.com/dudapbrt) ☕

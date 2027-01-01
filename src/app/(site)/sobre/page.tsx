@@ -79,8 +79,8 @@ export default function SobrePage() {
 
       <p className="mt-16">
         Desenvolvido por{" "}
-        <a href="https://mariabdev.netlify.app/" className="font-semibold underline underline-offset-4">
-          Maria Brito
+        <a href="https://dudabrito.netlify.app/" className="font-semibold underline underline-offset-4">
+          Duda P. Brito
         </a>
         .
       </p>
