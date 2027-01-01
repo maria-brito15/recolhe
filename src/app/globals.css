@@ -1,113 +1,102 @@
 @import "tailwindcss";
 
-/* ============================================================
-   RECOLHE — design tokens
-   Paleta clara e acolhedora: creme quente + lima-colheita + âmbar-mel
-   ============================================================ */
+/* Identidade: placa de preço de feira. Tomate, amarelo-cartaz e tinta preta sobre papel branco. */
+@theme {
+  --color-papel: #ffffff;
+  --color-papel-2: #f6f4f2;
+  --color-papel-3: #eae6e2;
+  --color-tinta: #1d1512;
+  --color-tinta-suave: #5f5550;
+  --color-linha: #d9d2cc;
 
-:root {
-  --color-creme: #fbf8f0;
-  --color-creme-alto: #f3eee0;
-  --color-creme-alto-2: #ece4d0;
-  --color-grafite: #2b2a22;
-  --color-grafite-suave: #6b6a5c;
-  --color-lima: #6f9a2e;
-  --color-lima-alta: #5c8324;
-  --color-lima-escura: #46671b;
-  --color-lima-clara: #e4efd2;
-  --color-ambar: #c8811f;
-  --color-ambar-alta: #a8690f;
-  --color-ambar-clara: #f7e6c8;
-  --color-ardosia: #4d6b6a;
-  --color-ardosia-alta: #375251;
-  --color-vermelho: #b8453a;
-  --color-linha: #e3dcc8;
+  --color-tomate: #d22b14;
+  --color-tomate-escuro: #a81f0c;
+  --color-manteiga: #ffcf33;
+  --color-manteiga-clara: #fff1c2;
+  --color-mostarda: #7d5400;
 
-  --background: var(--color-creme);
-  --foreground: var(--color-grafite);
+  /* Só para estado: disponível/concluído e falha. */
+  --color-folha: #1a6b43;
+  --color-folha-clara: #def2e5;
+  --color-anil: #2446a6;
+  --color-anil-clara: #e4eafb;
+  --color-erro: #a8180c;
+  --color-erro-clara: #fde6e2;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-instrument);
+}
 
-  --color-creme: var(--color-creme);
-  --color-creme-alto: var(--color-creme-alto);
-  --color-creme-alto-2: var(--color-creme-alto-2);
-  --color-grafite: var(--color-grafite);
-  --color-grafite-suave: var(--color-grafite-suave);
-  --color-lima: var(--color-lima);
-  --color-lima-alta: var(--color-lima-alta);
-  --color-lima-escura: var(--color-lima-escura);
-  --color-lima-clara: var(--color-lima-clara);
-  --color-ambar: var(--color-ambar);
-  --color-ambar-alta: var(--color-ambar-alta);
-  --color-ambar-clara: var(--color-ambar-clara);
-  --color-ardosia: var(--color-ardosia);
-  --color-ardosia-alta: var(--color-ardosia-alta);
-  --color-vermelho: var(--color-vermelho);
-  --color-linha: var(--color-linha);
-
-  --font-display: var(--font-fraunces);
-  --font-sans: var(--font-inter);
-  --font-mono: var(--font-jetbrains);
+html {
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  background: var(--color-papel);
+  color: var(--color-tinta);
   font-family: var(--font-sans);
 }
 
 ::selection {
-  background: var(--color-lima-clara);
-  color: var(--color-lima-escura);
+  background: var(--color-manteiga);
+  color: var(--color-tinta);
 }
 
-/* Etiqueta de feira: canto cortado, como uma etiqueta de preço pendurada */
-.etiqueta {
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - 18px),
-    calc(100% - 18px) 100%,
-    0 100%
-  );
+/* Letra de cartaz: condensada e pesada, como pintada à mão na placa de preço. */
+.cartaz {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+  text-wrap: balance;
 }
 
-.etiqueta-furo {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--color-creme);
-  box-shadow: inset 0 1px 2px rgba(43, 42, 34, 0.15);
-}
-
-/* Textura sutil de trama, evocando caixotes de feira, sem ser decoração vazia */
-.textura-trama {
-  background-image: repeating-linear-gradient(
-    45deg,
-    rgba(43, 42, 34, 0.012) 0px,
-    rgba(43, 42, 34, 0.012) 1px,
-    transparent 1px,
-    transparent 10px
-  );
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
 
 .tipo-num {
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
 }
 
-/* foco visível acessível */
+/* Etiqueta de preço: cantos de cima cortados e o furo do barbante. */
+.etiqueta {
+  position: relative;
+  padding-top: 2.75rem;
+  clip-path: polygon(
+    26px 0,
+    calc(100% - 26px) 0,
+    100% 26px,
+    100% 100%,
+    0 100%,
+    0 26px
+  );
+}
+
+.etiqueta::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 999px;
+  background: var(--furo, var(--color-papel));
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-lima-alta);
+  outline: 3px solid var(--color-anil);
   outline-offset: 2px;
-  border-radius: 2px;
+}
+
+.sobre-cor :focus-visible {
+  outline-color: var(--color-papel);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -124,35 +113,61 @@ body {
 @keyframes subir-suave {
   from {
     opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+    transform: translateY(8px);
   }
 }
 
 .anim-subir {
-  animation: subir-suave 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: subir-suave 0.3s ease-out both;
 }
 
-@keyframes pulso-vivo {
-  0%,
-  100% {
-    opacity: 1;
+/* Modal: folha que sobe no celular, caixa centralizada na tela larga. */
+.janela {
+  width: 100%;
+  max-width: 34rem;
+  max-height: 88dvh;
+  margin: auto auto 0;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.janela::backdrop {
+  background: rgb(29 21 18 / 0.6);
+}
+
+@media (min-width: 640px) {
+  .janela {
+    margin: auto;
+    border-radius: 1.25rem;
   }
-  50% {
-    opacity: 0.4;
-  }
 }
 
-.anim-pulso {
-  animation: pulso-vivo 1.8s ease-in-out infinite;
+/* Mapas. O z-index isola os controles do Leaflet para não passarem por cima do cabeçalho. */
+.mapa {
+  isolation: isolate;
+  position: relative;
+  z-index: 0;
 }
 
-/* Scrollbar discreta no tema claro */
-* {
-  scrollbar-color: var(--color-lima) var(--color-creme-alto);
-  scrollbar-width: thin;
+.mapa .leaflet-container {
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-sans);
 }
 
+.marcador {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  border: 2px solid var(--color-tinta);
+  background: var(--color-manteiga);
+  color: var(--color-tinta);
+  font: 800 15px var(--font-display);
+}
+
+.marcador-base {
+  background: var(--color-tomate);
+  color: #fff;
+}

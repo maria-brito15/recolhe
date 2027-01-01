@@ -1,29 +1,31 @@
+# Ambiente local completo. Copie .env.example para .env e preencha NEXTAUTH_SECRET antes de subir.
+x-banco: &banco
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@db:5432/recolhe
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: minhasenhapostgres123
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: recolhe
     ports:
-      - "5432:5432"
+      # Só nesta máquina, para usar o Prisma Studio ou o npm run dev.
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recolhe"]
       interval: 5s
       timeout: 5s
       retries: 10
+
   migrate:
     build:
       context: .
-      dockerfile: Dockerfile
       target: migrator
-    env_file:
-      - .env
     environment:
-      DATABASE_URL: "postgresql://postgres:minhasenhapostgres123@db:5432/recolhe"
+      <<: *banco
     depends_on:
       db:
         condition: service_healthy
@@ -32,19 +34,16 @@ services:
   app:
     build:
       context: .
-      dockerfile: Dockerfile
       target: runner
     restart: unless-stopped
     ports:
-      - "3000:3000"
-    env_file:
-      - .env
+      - "${APP_PORT:-3000}:3000"
+    env_file: .env
     environment:
-      DATABASE_URL: "postgresql://postgres:minhasenhapostgres123@db:5432/recolhe"
-      NEXTAUTH_URL: "http://localhost:3000"
+      <<: *banco
+      NEXTAUTH_URL: http://localhost:${APP_PORT:-3000}
+      AUTH_TRUST_HOST: "true"
     depends_on:
-      db:
-        condition: service_healthy
       migrate:
         condition: service_completed_successfully
 

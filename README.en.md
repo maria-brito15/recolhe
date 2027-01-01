@@ -12,6 +12,8 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
 
+![ReColhe home page, with the forecast and route screens on a phone](docs/telas.webp)
+
 ## Contents
 
 - [Features](#features)
@@ -30,7 +32,9 @@
 - Invitations to nearby institutions, queued and with a confirmation deadline
 - Surplus forecasting with AI
 - Impact report in PDF or CSV: CO₂, virtual water, farmland and meals
-- Maps with real routes
+- Pickup route on a map, with ordered stops and a Google Maps link
+- Location picked on the map or from the device
+- Mobile-first interface
 - Email notifications, with preferences by event type
 - Admin panel with users, logs, errors, performance and webhooks
 
@@ -47,6 +51,7 @@
 | AI | Google Gemini |
 | Maps and routes | Leaflet, OpenStreetMap and OpenRouteService |
 | Email | Resend |
+| Tests | Vitest, against a real PostgreSQL |
 | Hosting | Vercel, with scheduled jobs |
 
 ## How it works
@@ -66,14 +71,33 @@ git clone https://github.com/maria-brito15/recolhe.git
 cd recolhe
 ```
 
-You need Node.js 20.9+ and PostgreSQL.
+You need Node.js 22+ and PostgreSQL.
 
 ```bash
 npm install
 cp .env.example .env
-npm run prisma:migrate
+npm run prisma:deploy
 npm run db:seed          # optional: demo data
 npm run dev              # http://localhost:3000
+```
+
+The seed creates demo accounts with the password `recolhe123`: `feira@recolhe.com`, `mercado@recolhe.com` and `produtor@recolhe.com` donate; `ong@recolhe.com`, `banco@recolhe.com` and `cozinha@recolhe.com` receive; `admin@recolhe.com` is the administrator. It deletes existing surplus records and refuses to run in production.
+
+### With Docker
+
+```bash
+cp .env.example .env     # fill in NEXTAUTH_SECRET
+docker compose up --build
+docker compose run --rm migrate npm run db:seed   # optional
+```
+
+### Tests
+
+The tests wipe the database they use. As a safeguard, they only accept a local database whose name ends in `_test`.
+
+```bash
+docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
 ```
 
 ### Environment variables
@@ -82,7 +106,7 @@ npm run dev              # http://localhost:3000
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection |
 | `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Session secret and application address |
-| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME` | Public address and displayed name |
+| `NEXT_PUBLIC_APP_URL` | Public address, used in the sharing image |
 | `MATCH_RAIO_KM_PADRAO` | Search radius, in km |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI, optional |
 | `OPENROUTESERVICE_API_KEY` | Real routes, optional |
@@ -99,6 +123,8 @@ Without the AI and route keys, the system uses its own calculations instead.
 | `npm run build` | Creates the production build |
 | `npm start` | Starts the production build |
 | `npm run lint` | Runs ESLint |
+| `npm run typecheck` | Checks types |
+| `npm test` | Runs the tests |
 | `npm run prisma:deploy` | Applies migrations in production |
 | `npm run prisma:studio` | Opens Prisma Studio |
 

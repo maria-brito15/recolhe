@@ -14,10 +14,10 @@ import { useBuscarWebhookAdmin, useListarEntregasWebhookAdmin } from "@/lib/hook
 import type { FiltrosEntregasWebhook } from "@/types/api";
 import type { WebhookEntrega } from "@/types/domain";
 
-const TOM_STATUS: Record<string, "lima" | "vermelho" | "ambar"> = {
-  SUCESSO: "lima",
-  FALHA: "vermelho",
-  PENDENTE: "ambar",
+const TOM_STATUS: Record<string, "folha" | "erro" | "manteiga"> = {
+  SUCESSO: "folha",
+  FALHA: "erro",
+  PENDENTE: "manteiga",
 };
 
 function formatarDataHora(data: Date | string) {
@@ -42,7 +42,7 @@ export default function DetalheWebhookPage({ params }: { params: Promise<{ id: s
 
   if (carregandoWebhook || !webhookData) {
     return (
-      <div className="px-8 py-10">
+      <div className="px-4 sm:px-8 py-10">
         <GradeEsqueletos quantidade={3} />
       </div>
     );
@@ -62,7 +62,7 @@ export default function DetalheWebhookPage({ params }: { params: Promise<{ id: s
         descricao={webhook.url}
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-2 gap-3 max-w-lg">
           <Selecao
             rotulo="Status"
@@ -93,19 +93,19 @@ export default function DetalheWebhookPage({ params }: { params: Promise<{ id: s
               <tbody>
                 {data.entregas.map((entrega) => (
                   <TabelaLinha key={entrega.id} aoClicar={() => setEntregaSelecionada(entrega)}>
-                    <TabelaCelula className="text-grafite font-medium">{entrega.evento}</TabelaCelula>
+                    <TabelaCelula className="text-tinta font-medium">{entrega.evento}</TabelaCelula>
                     <TabelaCelula>
                       <Selo tom={TOM_STATUS[entrega.status] ?? "neutro"}>{entrega.status}</Selo>
                     </TabelaCelula>
-                    <TabelaCelula className="tipo-num text-grafite-suave">{entrega.tentativas}</TabelaCelula>
-                    <TabelaCelula className="tipo-num text-grafite-suave">
+                    <TabelaCelula className="tipo-num text-tinta-suave">{entrega.tentativas}</TabelaCelula>
+                    <TabelaCelula className="tipo-num text-tinta-suave">
                       {entrega.statusHttp ?? "—"}
                     </TabelaCelula>
-                    <TabelaCelula className="tipo-num text-xs text-grafite-suave/80 whitespace-nowrap">
+                    <TabelaCelula className="tipo-num text-xs text-tinta-suave whitespace-nowrap">
                       {formatarDataHora(entrega.criadoEm)}
                     </TabelaCelula>
                     <TabelaCelula>
-                      <span className="text-xs text-lima-alta">Ver</span>
+                      <span className="text-xs text-tomate">Ver</span>
                     </TabelaCelula>
                   </TabelaLinha>
                 ))}
@@ -131,25 +131,25 @@ export default function DetalheWebhookPage({ params }: { params: Promise<{ id: s
             <div className="flex items-center gap-2">
               <Selo tom={TOM_STATUS[entregaSelecionada.status] ?? "neutro"}>{entregaSelecionada.status}</Selo>
               {entregaSelecionada.statusHttp && (
-                <span className="tipo-num text-xs text-grafite-suave">HTTP {entregaSelecionada.statusHttp}</span>
+                <span className="tipo-num text-xs text-tinta-suave">HTTP {entregaSelecionada.statusHttp}</span>
               )}
             </div>
             <div>
-              <p className="text-xs uppercase text-grafite-suave/70 mb-1">Payload</p>
-              <pre className="text-xs bg-creme rounded-lg p-3 overflow-x-auto max-h-40 text-grafite-suave whitespace-pre-wrap">
+              <p className="text-xs uppercase text-tinta-suave mb-1">Payload</p>
+              <pre className="text-xs bg-papel rounded-lg p-3 overflow-x-auto max-h-40 text-tinta-suave whitespace-pre-wrap">
                 {entregaSelecionada.payload}
               </pre>
             </div>
             {entregaSelecionada.erro && (
               <div>
-                <p className="text-xs uppercase text-vermelho/80 mb-1">Erro</p>
-                <p className="text-xs text-vermelho">{entregaSelecionada.erro}</p>
+                <p className="text-xs uppercase text-erro mb-1">Erro</p>
+                <p className="text-xs text-erro">{entregaSelecionada.erro}</p>
               </div>
             )}
             {entregaSelecionada.respostaCorpo && (
               <div>
-                <p className="text-xs uppercase text-grafite-suave/70 mb-1">Resposta</p>
-                <pre className="text-xs bg-creme rounded-lg p-3 overflow-x-auto max-h-32 text-grafite-suave whitespace-pre-wrap">
+                <p className="text-xs uppercase text-tinta-suave mb-1">Resposta</p>
+                <pre className="text-xs bg-papel rounded-lg p-3 overflow-x-auto max-h-32 text-tinta-suave whitespace-pre-wrap">
                   {entregaSelecionada.respostaCorpo}
                 </pre>
               </div>

@@ -1,8 +1,8 @@
 {
   "crons": [
-    {
-      "path": "/api/match/expirar",
-      "schedule": "*/15 * * * *"
-    }
+    { "path": "/api/match/expirar", "schedule": "*/15 * * * *" },
+    { "path": "/api/webhooks/reentregar", "schedule": "*/15 * * * *" },
+    { "path": "/api/notificacoes/reentregar", "schedule": "*/15 * * * *" },
+    { "path": "/api/monitoramento/limpar", "schedule": "0 6 * * *" }
   ]
 }

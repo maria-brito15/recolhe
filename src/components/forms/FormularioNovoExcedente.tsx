@@ -1,23 +1,32 @@
 "use client";
 
 import { useState, FormEvent } from "react";
-import { Entrada } from "@/components/ui/Campo";
+import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
+import { Entrada } from "@/components/ui/Campo";
 import { useCriarExcedente } from "@/lib/hooks/useExcedentes";
+
+/** Data no formato do campo datetime-local, no fuso de quem usa. */
+function paraCampo(data: Date): string {
+  return new Date(data.getTime() - data.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+}
 
 export function FormularioNovoExcedente({
   estabelecimentoId,
+  inicial,
   aoCriar,
-  aoCancelar,
 }: {
   estabelecimentoId: string;
-  aoCriar: () => void;
-  aoCancelar: () => void;
+  inicial?: { tipoAlimento: string; quantidadeKg: number };
+  aoCriar: (convites: number) => void;
 }) {
   const { executar, carregando, erro } = useCriarExcedente();
-  const [tipoAlimento, setTipoAlimento] = useState("");
-  const [quantidadeKg, setQuantidadeKg] = useState("");
-  const [previstoPara, setPrevistoPara] = useState("");
+  const [tipoAlimento, setTipoAlimento] = useState(inicial?.tipoAlimento ?? "");
+  const [quantidadeKg, setQuantidadeKg] = useState(inicial ? String(inicial.quantidadeKg) : "");
+  const [minimo] = useState(() => paraCampo(new Date()));
+  const [previstoPara, setPrevistoPara] = useState(() =>
+    paraCampo(new Date(Date.now() + 6 * 60 * 60 * 1000)),
+  );
 
   async function aoEnviar(e: FormEvent) {
     e.preventDefault();
@@ -27,59 +36,43 @@ export function FormularioNovoExcedente({
       quantidadeKg: Number(quantidadeKg),
       previstoPara: new Date(previstoPara).toISOString(),
     });
-    if (resultado) {
-      setTipoAlimento("");
-      setQuantidadeKg("");
-      setPrevistoPara("");
-      aoCriar();
-    }
+    if (resultado) aoCriar(resultado.excedente.matches?.length ?? 0);
   }
 
   return (
-    <form onSubmit={aoEnviar} className="flex flex-col gap-4">
+    <form onSubmit={aoEnviar} className="flex flex-col gap-5">
       <Entrada
-        rotulo="Tipo de alimento"
+        rotulo="O que sobrou"
         id="tipoAlimento"
-        placeholder="ex.: verduras, pães, frutas"
+        placeholder="verduras, pães, frutas"
         required
         value={tipoAlimento}
         onChange={(e) => setTipoAlimento(e.target.value)}
       />
-      <div className="grid grid-cols-2 gap-3">
-        <Entrada
-          rotulo="Quantidade (kg)"
-          id="quantidadeKg"
-          type="number"
-          min={0.1}
-          step="0.1"
-          required
-          value={quantidadeKg}
-          onChange={(e) => setQuantidadeKg(e.target.value)}
-        />
-        <Entrada
-          rotulo="Disponível até"
-          id="previstoPara"
-          type="datetime-local"
-          required
-          value={previstoPara}
-          onChange={(e) => setPrevistoPara(e.target.value)}
-        />
-      </div>
-
-      {erro && (
-        <p className="text-sm text-vermelho bg-vermelho/10 border border-vermelho/30 rounded-lg px-3 py-2">
-          {erro}
-        </p>
-      )}
-
-      <div className="flex gap-3 mt-1">
-        <Botao type="submit" carregando={carregando}>
-          Publicar excedente
-        </Botao>
-        <Botao type="button" variante="fantasma" onClick={aoCancelar}>
-          Cancelar
-        </Botao>
-      </div>
+      <Entrada
+        rotulo="Quantos kg"
+        id="quantidadeKg"
+        type="number"
+        inputMode="decimal"
+        min={0.1}
+        step="any"
+        required
+        value={quantidadeKg}
+        onChange={(e) => setQuantidadeKg(e.target.value)}
+      />
+      <Entrada
+        rotulo="Pode ser retirado até"
+        id="previstoPara"
+        type="datetime-local"
+        min={minimo}
+        required
+        value={previstoPara}
+        onChange={(e) => setPrevistoPara(e.target.value)}
+      />
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      <Botao type="submit" tamanho="lg" carregando={carregando}>
+        Publicar e convidar
+      </Botao>
     </form>
   );
 }

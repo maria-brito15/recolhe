@@ -1,81 +1,61 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { Botao } from "@/components/ui/Botao";
+import type { UsuarioNav } from "./navegacao";
 
-export function MenuConta({
-  usuario,
-}: {
-  usuario: { name?: string | null; role?: string };
-}) {
-  const [aberto, setAberto] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+const ITEM = "block w-full cursor-pointer px-4 py-3 text-left hover:bg-papel-3";
+
+/** <details> já traz o botão, o estado aberto e o teclado. Aqui só fechamos ao sair dele. */
+export function MenuConta({ usuario }: { usuario: UsuarioNav }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  const caminho = usePathname();
 
   useEffect(() => {
-    function aoClicarFora(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) setAberto(false);
-    }
-    document.addEventListener("mousedown", aoClicarFora);
-    return () => document.removeEventListener("mousedown", aoClicarFora);
-  }, []);
+    const fechar = () => ref.current?.removeAttribute("open");
+    fechar();
 
-  const linkCadastro =
-    usuario.role === "ESTABELECIMENTO"
-      ? { href: "/cadastro/estabelecimento", texto: "Meu estabelecimento" }
-      : usuario.role === "INSTITUICAO"
-        ? { href: "/cadastro/instituicao", texto: "Minha instituição" }
-        : null;
+    const aoClicar = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) fechar();
+    };
+    const aoTeclar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !ref.current?.open) return;
+      fechar();
+      ref.current.querySelector("summary")?.focus();
+    };
+    document.addEventListener("click", aoClicar);
+    document.addEventListener("keydown", aoTeclar);
+    return () => {
+      document.removeEventListener("click", aoClicar);
+      document.removeEventListener("keydown", aoTeclar);
+    };
+  }, [caminho]);
 
   return (
-    <div className="relative" ref={ref}>
-      <Botao variante="secundario" tamanho="sm" onClick={() => setAberto((v) => !v)}>
-        Painel · {usuario.name?.split(" ")[0] ?? "Conta"}
-      </Botao>
-
-      {aberto && (
-        <div className="absolute right-0 mt-2 w-52 rounded-xl border border-linha bg-creme-alto-2 shadow-xl overflow-hidden anim-subir">
-          <Link
-            href="/dashboard"
-            className="block px-4 py-2.5 text-sm text-grafite hover:bg-grafite/6"
-            onClick={() => setAberto(false)}
-          >
-            Painel
-          </Link>
-          {linkCadastro && (
-            <Link
-              href={linkCadastro.href}
-              className="block px-4 py-2.5 text-sm text-grafite hover:bg-grafite/6"
-              onClick={() => setAberto(false)}
-            >
-              {linkCadastro.texto}
-            </Link>
-          )}
-          <Link
-            href="/preferencias"
-            className="block px-4 py-2.5 text-sm text-grafite hover:bg-grafite/6"
-            onClick={() => setAberto(false)}
-          >
-            Notificações
-          </Link>
-          {usuario.role === "ADMIN" && (
-            <Link
-              href="/admin"
-              className="block px-4 py-2.5 text-sm text-ambar-alta hover:bg-grafite/6"
-              onClick={() => setAberto(false)}
-            >
-              Administração
-            </Link>
-          )}
-          <button
-            onClick={() => signOut({ callbackUrl: "/" })}
-            className="w-full text-left px-4 py-2.5 text-sm text-vermelho hover:bg-grafite/6 border-t border-linha"
-          >
-            Sair
-          </button>
-        </div>
-      )}
-    </div>
+    <details ref={ref} className="relative">
+      <summary className="flex min-h-11 max-w-44 cursor-pointer list-none items-center gap-2 rounded-full border-2 border-tinta px-4 font-semibold [&::-webkit-details-marker]:hidden">
+        <span className="truncate">{usuario.name?.split(" ")[0] ?? "Conta"}</span>
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="2" />
+        </svg>
+      </summary>
+      <div className="absolute right-0 mt-2 w-56 overflow-hidden rounded-2xl border-2 border-tinta bg-papel">
+        <Link href="/preferencias" className={ITEM}>
+          Avisos por e-mail
+        </Link>
+        <Link href="/sobre" className={ITEM}>
+          Sobre o ReColhe
+        </Link>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/" })}
+          className={`${ITEM} border-t border-linha font-semibold text-erro`}
+        >
+          Sair
+        </button>
+      </div>
+    </details>
   );
 }

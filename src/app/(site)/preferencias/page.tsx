@@ -1,147 +1,101 @@
 "use client";
 
-import { useState, useEffect, FormEvent } from "react";
+import { useState, FormEvent } from "react";
 import { useSession } from "next-auth/react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import {
-  usePreferenciaNotificacao,
-  useAtualizarPreferenciaNotificacao,
-} from "@/lib/hooks/useNotificacoes";
+import { Aviso } from "@/components/ui/Aviso";
 import { Botao } from "@/components/ui/Botao";
-import { Cartao } from "@/components/ui/Cartao";
-import { EstadoVazio } from "@/components/ui/EstadoVazio";
+import { Linhas } from "@/components/ui/Esqueleto";
+import { Pagina } from "@/components/ui/Pagina";
+import { PrecisaEntrar } from "@/components/ui/PrecisaEntrar";
+import { useAtualizarPreferenciaNotificacao, usePreferenciaNotificacao } from "@/lib/hooks/useNotificacoes";
 import type { EventoWebhook } from "@/types/domain";
 
-const EVENTOS: { valor: EventoWebhook; texto: string; descricao: string }[] = [
-  {
-    valor: "EXCEDENTE_CRIADO",
-    texto: "Novo excedente próximo",
-    descricao: "Quando um excedente compatível é cadastrado perto de você.",
-  },
-  {
-    valor: "MATCH_CRIADO",
-    texto: "Novo match na fila",
-    descricao: "Quando você entra na fila de um excedente.",
-  },
+interface Opcao {
+  valor: EventoWebhook;
+  texto: string;
+  descricao: string;
+}
+
+// Cada perfil só vê os avisos que o sistema de fato manda para ele.
+const PARA_DOADOR: Opcao[] = [
   {
     valor: "MATCH_CONFIRMADO",
-    texto: "Match confirmado",
-    descricao: "Quando uma reserva é confirmada.",
+    texto: "Retirada confirmada",
+    descricao: "Uma instituição aceitou e vai buscar o seu excedente.",
   },
-  {
-    valor: "MATCH_CONCLUIDO",
-    texto: "Doação concluída",
-    descricao: "Quando uma coleta é marcada como concluída.",
-  },
-  {
-    valor: "MATCH_CANCELADO",
-    texto: "Match cancelado",
-    descricao: "Quando uma reserva é cancelada.",
-  },
-  {
-    valor: "MATCH_EXPIRADO",
-    texto: "Match expirado",
-    descricao: "Quando o prazo de retirada expira.",
-  },
+];
+
+const PARA_INSTITUICAO: Opcao[] = [
+  { valor: "MATCH_CRIADO", texto: "Convite novo", descricao: "Há alimento para buscar perto de vocês." },
+  { valor: "MATCH_EXPIRADO", texto: "Convite vencido", descricao: "O prazo de resposta terminou." },
+  { valor: "MATCH_CANCELADO", texto: "Coleta cancelada", descricao: "Uma retirada de vocês foi desfeita." },
+  { valor: "MATCH_CONCLUIDO", texto: "Coleta concluída", descricao: "Comprovante de cada coleta registrada." },
 ];
 
 export default function PreferenciasPage() {
   const { data: session, status } = useSession();
-  const router = useRouter();
-  const { data, carregando: carregandoBusca } = usePreferenciaNotificacao();
+  const { data, erro } = usePreferenciaNotificacao();
+
+  if (status === "unauthenticated") {
+    return <PrecisaEntrar titulo="Avisos por e-mail" texto="Entre para escolher o que quer receber." />;
+  }
+
+  const opcoes =
+    session?.user?.role === "INSTITUICAO"
+      ? PARA_INSTITUICAO
+      : session?.user?.role === "ESTABELECIMENTO"
+        ? PARA_DOADOR
+        : [];
+
+  return (
+    <Pagina titulo="Avisos por e-mail" estreita>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {!data && !erro && <Linhas />}
+      {data && session?.user && opcoes.length === 0 && (
+        <p>Contas de administração não recebem avisos de coleta.</p>
+      )}
+      {data && opcoes.length > 0 && <Formulario opcoes={opcoes} iniciais={data.preferencia.eventos} />}
+    </Pagina>
+  );
+}
+
+function Formulario({ opcoes, iniciais }: { opcoes: Opcao[]; iniciais: EventoWebhook[] }) {
   const { executar, carregando, erro, data: salvo } = useAtualizarPreferenciaNotificacao();
+  const [eventos, setEventos] = useState(iniciais);
 
-  const [eventos, setEventos] = useState<EventoWebhook[]>([]);
-
-  useEffect(() => {
-    if (data?.preferencia) setEventos(data.preferencia.eventos);
-  }, [data]);
-
-  function alternar(evento: EventoWebhook) {
+  const alternar = (evento: EventoWebhook) =>
     setEventos((atual) =>
       atual.includes(evento) ? atual.filter((e) => e !== evento) : [...atual, evento],
     );
-  }
 
   async function aoEnviar(e: FormEvent) {
     e.preventDefault();
     await executar("/api/usuario/preferencia-notificacao", { eventos });
   }
 
-  if (status === "loading" || carregandoBusca) {
-    return (
-      <div className="mx-auto max-w-xl px-6 py-16 w-full">
-        <div className="h-64 bg-creme-alto-2 rounded-2xl animate-pulse" />
-      </div>
-    );
-  }
-
-  if (!session?.user) {
-    return (
-      <div className="mx-auto max-w-md px-6 py-24 w-full">
-        <EstadoVazio
-          titulo="Você precisa entrar"
-          texto="Faça login para gerenciar suas notificações."
-          acao={
-            <Link href="/login">
-              <Botao className="mt-2">Entrar</Botao>
-            </Link>
-          }
-        />
-      </div>
-    );
-  }
-
   return (
-    <div className="mx-auto max-w-xl px-6 py-16 w-full flex-1">
-      <span className="text-xs uppercase tracking-widest text-lima-alta">Notificações</span>
-      <h1 className="mt-2 font-display text-3xl tracking-tight">Preferências de email</h1>
-      <p className="mt-2 text-grafite-suave">
-        Escolha quais eventos você quer receber por email.
-      </p>
-
-      <Cartao className="p-6 sm:p-8 mt-8">
-        <form onSubmit={aoEnviar} className="flex flex-col gap-5">
-          {EVENTOS.map((ev) => (
-            <label
-              key={ev.valor}
-              className="flex items-start gap-3 cursor-pointer rounded-lg p-3 -m-3 hover:bg-creme-alto-2 transition-colors"
-            >
-              <input
-                type="checkbox"
-                checked={eventos.includes(ev.valor)}
-                onChange={() => alternar(ev.valor)}
-                className="accent-lima h-4 w-4 rounded mt-0.5"
-              />
-              <span>
-                <span className="block text-sm font-medium text-grafite">{ev.texto}</span>
-                <span className="block text-xs text-grafite-suave">{ev.descricao}</span>
-              </span>
-            </label>
-          ))}
-
-          {erro && (
-            <p className="text-sm text-vermelho bg-vermelho/10 border border-vermelho/30 rounded-lg px-3 py-2">
-              {erro}
-            </p>
-          )}
-          {salvo && (
-            <p className="text-sm text-lima-alta bg-lima/10 border border-lima/30 rounded-lg px-3 py-2">
-              Preferências salvas.
-            </p>
-          )}
-
-          <div className="flex gap-3 mt-1">
-            <Botao type="submit" carregando={carregando}>
-              Salvar preferências
-            </Botao>
-            <Botao type="button" variante="fantasma" onClick={() => router.push("/dashboard")}>
-              Voltar ao painel
-            </Botao>
-          </div>
-        </form>
-      </Cartao>
-    </div>
+    <form onSubmit={aoEnviar} className="flex flex-col gap-6">
+      <div className="divide-y divide-linha border-y border-linha">
+        {opcoes.map(({ valor, texto, descricao }) => (
+          <label key={valor} className="flex cursor-pointer items-start gap-4 py-4">
+            <input
+              type="checkbox"
+              checked={eventos.includes(valor)}
+              onChange={() => alternar(valor)}
+              className="mt-0.5 h-6 w-6 shrink-0 accent-tomate"
+            />
+            <span>
+              <span className="block font-semibold">{texto}</span>
+              <span className="block text-sm text-tinta-suave">{descricao}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {salvo && <Aviso tom="sucesso">Avisos atualizados.</Aviso>}
+      <Botao type="submit" carregando={carregando} className="self-start">
+        Salvar
+      </Botao>
+    </form>
   );
 }

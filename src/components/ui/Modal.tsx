@@ -1,7 +1,8 @@
 "use client";
 
-import { ReactNode, useEffect } from "react";
+import { ReactNode, useEffect, useId, useRef } from "react";
 
+/** <dialog> nativo: prende o foco, fecha com Esc e devolve o foco a quem abriu. */
 export function Modal({
   aberto,
   aoFechar,
@@ -13,38 +14,45 @@ export function Modal({
   titulo: string;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    function aoTeclar(e: KeyboardEvent) {
-      if (e.key === "Escape") aoFechar();
-    }
-    if (aberto) document.addEventListener("keydown", aoTeclar);
-    return () => document.removeEventListener("keydown", aoTeclar);
-  }, [aberto, aoFechar]);
+  const ref = useRef<HTMLDialogElement>(null);
+  const idTitulo = useId();
 
-  if (!aberto) return null;
+  useEffect(() => {
+    const dialogo = ref.current;
+    if (aberto && !dialogo?.open) dialogo?.showModal();
+    if (!aberto && dialogo?.open) dialogo.close();
+  }, [aberto]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm anim-subir"
-        onClick={aoFechar}
-        aria-hidden="true"
-      />
-      <div className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-linha bg-creme-alto-2 p-6 anim-subir">
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="font-display text-xl">{titulo}</h2>
-          <button
-            onClick={aoFechar}
-            aria-label="Fechar"
-            className="text-grafite-suave hover:text-grafite p-1 rounded-md hover:bg-grafite/8"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-            </svg>
-          </button>
+    <dialog
+      ref={ref}
+      aria-labelledby={idTitulo}
+      onClose={aoFechar}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) aoFechar();
+      }}
+      className="janela bg-papel text-tinta"
+    >
+      {aberto && (
+        <div className="p-5 sm:p-7">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 id={idTitulo} className="font-display text-2xl font-bold">
+              {titulo}
+            </h2>
+            <button
+              type="button"
+              onClick={aoFechar}
+              aria-label="Fechar"
+              className="grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-papel-3"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.5" />
+              </svg>
+            </button>
+          </div>
+          {children}
         </div>
-        {children}
-      </div>
-    </div>
+      )}
+    </dialog>
   );
 }

@@ -6,6 +6,7 @@ import {
   buscarExcedente,
   atualizarExcedente,
   deletarExcedente,
+  ExcedenteConflitoError,
 } from "@/services/excedente.service";
 import { ERROS } from "@/lib/http/responses";
 import { getClientIp } from "@/lib/http/request-utils";
@@ -78,6 +79,9 @@ export const PATCH = medirRota(
       );
       return NextResponse.json({ excedente });
     } catch (erro) {
+      if (erro instanceof ExcedenteConflitoError) {
+        return ERROS.conflito(erro.message);
+      }
       await registrarErro("api/excedentes/:id][PATCH", erro, {
         rota: "/api/excedentes/:id",
         metodo: "PATCH",

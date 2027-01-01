@@ -1,86 +1,89 @@
 "use client";
 
-import { Selecao, Entrada } from "@/components/ui/Campo";
+import { useEffect, useState } from "react";
+import { Entrada, Selecao } from "@/components/ui/Campo";
+import { opcoesDe, ROTULO_TIPO_ESTABELECIMENTO } from "@/lib/rotulos";
 import type { FiltrosExcedentes } from "@/types/api";
 
 const OPCOES_STATUS = [
-  { valor: "", texto: "Todos os status" },
-  { valor: "DISPONIVEL", texto: "Disponível" },
-  { valor: "RESERVADO", texto: "Reservado" },
-  { valor: "COLETADO", texto: "Coletado" },
-  { valor: "EXPIRADO", texto: "Expirado" },
-];
-
-const OPCOES_TIPO_ESTAB = [
-  { valor: "", texto: "Todos os tipos" },
-  { valor: "FEIRA", texto: "Feira" },
-  { valor: "MERCADO", texto: "Mercado" },
-  { valor: "PRODUTOR", texto: "Produtor" },
+  { valor: "DISPONIVEL", texto: "Disponíveis" },
+  { valor: "RESERVADO", texto: "Reservados" },
+  { valor: "COLETADO", texto: "Coletados" },
+  { valor: "EXPIRADO", texto: "Expirados" },
+  { valor: "", texto: "Todas" },
 ];
 
 const OPCOES_ORDEM = [
-  { valor: "previstoPara:asc", texto: "Prazo mais próximo" },
+  { valor: "previstoPara:asc", texto: "Prazo mais curto" },
   { valor: "criadoEm:desc", texto: "Mais recentes" },
   { valor: "quantidadeKg:desc", texto: "Maior quantidade" },
 ];
 
 export function FiltrosExcedentesBar({
   filtros,
+  podeOrdenarPorDistancia,
   aoMudar,
 }: {
   filtros: FiltrosExcedentes;
-  aoMudar: (filtros: FiltrosExcedentes) => void;
+  podeOrdenarPorDistancia: boolean;
+  aoMudar: (mudanca: Partial<FiltrosExcedentes>) => void;
 }) {
-  const ordemAtual = `${filtros.ordenarPor ?? "previstoPara"}:${filtros.ordem ?? "asc"}`;
+  const [busca, setBusca] = useState(filtros.busca ?? "");
+
+  // Espera a pessoa parar de digitar: uma consulta por palavra, não por letra.
+  useEffect(() => {
+    const nova = busca.trim() || undefined;
+    if (nova === filtros.busca) return;
+    const espera = setTimeout(() => aoMudar({ busca: nova }), 350);
+    return () => clearTimeout(espera);
+  }, [busca, filtros.busca, aoMudar]);
 
   return (
-    <div className="grid sm:grid-cols-4 gap-3">
-      <Entrada
-        rotulo="Buscar alimento"
-        id="busca"
-        placeholder="ex.: banana, pão, verduras"
-        value={filtros.busca ?? ""}
-        onChange={(e) => aoMudar({ ...filtros, busca: e.target.value || undefined, page: 1 })}
-      />
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
+      <div className="col-span-2 lg:col-span-1">
+        <Entrada
+          rotulo="Alimento"
+          id="busca"
+          type="search"
+          placeholder="banana, pão, verduras"
+          value={busca}
+          onChange={(e) => setBusca(e.target.value)}
+        />
+      </div>
       <Selecao
-        rotulo="Status"
+        rotulo="Situação"
         id="status"
         opcoes={OPCOES_STATUS}
         value={filtros.status ?? ""}
-        onChange={(e) =>
-          aoMudar({
-            ...filtros,
-            status: (e.target.value || undefined) as FiltrosExcedentes["status"],
-            page: 1,
-          })
-        }
+        onChange={(e) => aoMudar({ status: (e.target.value || undefined) as FiltrosExcedentes["status"] })}
       />
       <Selecao
-        rotulo="Tipo de estabelecimento"
+        rotulo="Quem doa"
         id="tipoEstabelecimento"
-        opcoes={OPCOES_TIPO_ESTAB}
+        opcoes={[{ valor: "", texto: "Todos" }, ...opcoesDe(ROTULO_TIPO_ESTABELECIMENTO)]}
         value={filtros.tipoEstabelecimento ?? ""}
         onChange={(e) =>
           aoMudar({
-            ...filtros,
             tipoEstabelecimento: (e.target.value || undefined) as FiltrosExcedentes["tipoEstabelecimento"],
-            page: 1,
           })
         }
       />
-      <Selecao
-        rotulo="Ordenar por"
-        id="ordenarPor"
-        opcoes={OPCOES_ORDEM}
-        value={ordemAtual}
-        onChange={(e) => {
-          const [ordenarPor, ordem] = e.target.value.split(":") as [
-            FiltrosExcedentes["ordenarPor"],
-            "asc" | "desc",
-          ];
-          aoMudar({ ...filtros, ordenarPor, ordem, page: 1 });
-        }}
-      />
+      <div className="col-span-2 lg:col-span-1">
+        <Selecao
+          rotulo="Ordem"
+          id="ordenarPor"
+          opcoes={
+            podeOrdenarPorDistancia
+              ? [...OPCOES_ORDEM, { valor: "distancia:asc", texto: "Mais perto" }]
+              : OPCOES_ORDEM
+          }
+          value={`${filtros.ordenarPor}:${filtros.ordem}`}
+          onChange={(e) => {
+            const [ordenarPor, ordem] = e.target.value.split(":");
+            aoMudar({ ordenarPor, ordem } as Partial<FiltrosExcedentes>);
+          }}
+        />
+      </div>
     </div>
   );
 }

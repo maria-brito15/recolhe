@@ -17,49 +17,88 @@ import type { FiltrarMatchesInput } from "@/lib/schemas/match";
 import { enviarNotificacaoMatch } from "./notificacao-email.service";
 import { registrarLog } from "./log.service";
 import { dispararEventoWebhook } from "./webhook.service";
+import { estimarFatoresAmbientais } from "@/lib/ai/metricas-ambientais";
+import { depoisDaResposta } from "@/lib/http/depois-da-resposta";
 
-function payloadNotificacaoMatch(match: {
-  excedente?: {
-    tipoAlimento: string;
-    quantidadeKg: number;
-    estabelecimento?: { nome: string } | null;
-  } | null;
-  instituicao?: { nome: string } | null;
-}) {
+/** Só o necessário para notificar. Nunca `usuario: true`: traria o hash da senha junto. */
+const CONTATO = { select: { id: true, nome: true, email: true } } as const;
+
+const RELACOES_COM_CONTATO = {
+  excedente: { include: { estabelecimento: { include: { usuario: CONTATO } } } },
+  instituicao: { include: { usuario: CONTATO } },
+} as const;
+
+type MatchComContatos = Prisma.MatchGetPayload<{
+  include: typeof RELACOES_COM_CONTATO;
+}>;
+
+/** Remove os contatos antes de o match sair do serviço: a API não expõe e-mail de terceiros. */
+function semContatos({ excedente, instituicao, ...match }: MatchComContatos) {
+  const { usuario: _contatoInstituicao, ...dadosInstituicao } = instituicao;
+  const { usuario: _contatoDoador, ...estabelecimento } = excedente.estabelecimento;
+
   return {
-    tipoAlimento: match.excedente?.tipoAlimento ?? "alimento",
-    quantidadeKg: match.excedente?.quantidadeKg ?? 0,
-    estabelecimentoNome:
-      match.excedente?.estabelecimento?.nome ?? "Desconhecido",
-    destinatarioNome: match.instituicao?.nome ?? "parceiro",
+    ...match,
+    excedente: { ...excedente, estabelecimento },
+    instituicao: dadosInstituicao,
   };
 }
 
-function payloadMatchWebhook(match: {
-  id: string;
-  excedenteId: string;
-  instituicaoId: string;
-  status: string;
-  distanciaKm: number | null;
-  posicao: number | null;
-  excedente?: {
-    tipoAlimento: string;
-    quantidadeKg: number;
-    estabelecimento?: { nome: string } | null;
-  } | null;
-  instituicao?: { nome: string } | null;
-}) {
+type EventoMatch =
+  | "MATCH_CRIADO"
+  | "MATCH_CONFIRMADO"
+  | "MATCH_CONCLUIDO"
+  | "MATCH_CANCELADO"
+  | "MATCH_EXPIRADO";
+
+/** E-mail e webhook de um evento. Chamar só depois do commit: uma transação desfeita não avisa ninguém. */
+function anunciar(evento: EventoMatch, match: MatchComContatos): void {
+  depoisDaResposta(async () => {
+    // Quem precisa saber da confirmação é o doador; dos demais eventos, a instituição.
+    const destino =
+      evento === "MATCH_CONFIRMADO" ? match.excedente.estabelecimento : match.instituicao;
+
+    await Promise.all([
+      dispararEventoWebhook(evento, payloadMatchWebhook(match)),
+      destino.usuario &&
+        enviarNotificacaoMatch(
+          evento,
+          {
+            usuarioId: destino.usuario.id,
+            email: destino.usuario.email,
+            nome: destino.nome,
+          },
+          {
+            ...payloadNotificacaoMatch(match),
+            destinatarioNome: destino.nome,
+            matchId: match.id,
+            ...(evento === "MATCH_CRIADO" && { prazoHoras: PRAZO_EXPIRACAO_HORAS }),
+          },
+        ),
+    ]);
+  });
+}
+
+function payloadNotificacaoMatch(match: MatchComContatos) {
+  return {
+    tipoAlimento: match.excedente.tipoAlimento,
+    quantidadeKg: match.excedente.quantidadeKg,
+    estabelecimentoNome: match.excedente.estabelecimento.nome,
+  };
+}
+
+function payloadMatchWebhook(match: MatchComContatos) {
   return {
     matchId: match.id,
     excedenteId: match.excedenteId,
     instituicaoId: match.instituicaoId,
-    instituicaoNome: match.instituicao?.nome ?? null,
+    instituicaoNome: match.instituicao.nome,
     status: match.status,
     distanciaKm: match.distanciaKm,
     posicao: match.posicao,
-    tipoAlimento: match.excedente?.tipoAlimento ?? null,
-    quantidadeKg: match.excedente?.quantidadeKg ?? null,
-    estabelecimentoNome: match.excedente?.estabelecimento?.nome ?? null,
+    tipoAlimento: match.excedente.tipoAlimento,
+    quantidadeKg: match.excedente.quantidadeKg,
+    estabelecimentoNome: match.excedente.estabelecimento.nome,
   };
 }
 
@@ -133,6 +172,7 @@ export async function gerarMatches(
   usuarioId?: string | null,
   ip?: string,
   userAgent?: string,
+  excluirInstituicaoId?: string,
 ) {
   const raio = raioKm ?? RAIO_PADRAO;
 
@@ -143,6 +183,12 @@ export async function gerarMatches(
 
   if (!excedente || !excedente.estabelecimento) {
     throw new Error("Excedente ou estabelecimento não encontrado");
+  }
+
+  if (excedente.status === "EXPIRADO" || excedente.status === "COLETADO") {
+    throw new MatchConflitoError(
+      "Este excedente já foi encerrado; não é possível convidar instituições.",
+    );
   }
 
   // Se o excedente já foi reservado ou coletado, o ciclo de match já
@@ -173,11 +219,12 @@ export async function gerarMatches(
     ).map((m) => m.instituicaoId),
   );
 
-  const posicaoJaOcupada = instituicoesJaEmAndamento.size;
-
   const instituicoes = await prisma.instituicao.findMany({
-    where: { id: { notIn: Array.from(instituicoesJaEmAndamento) } },
-    include: { usuario: true },
+    where: {
+      id: {
+        notIn: [...instituicoesJaEmAndamento, ...(excluirInstituicaoId ? [excluirInstituicaoId] : [])],
+      },
+    },
   });
   const instituicoesDisponiveis = await comCapacidadeDisponivel(instituicoes);
 
@@ -210,79 +257,70 @@ export async function gerarMatches(
   const agora = new Date();
   const expiraEm = calcularExpiracao(agora);
 
-  const pendentesAtuais = await prisma.match.count({
-    where: { excedenteId, status: "PENDENTE" },
-  });
-  const vagasAtivasRestantes = Math.max(
-    0,
-    LIMITE_CANDIDATOS_ATIVOS - pendentesAtuais,
-  );
+  // Os candidatos foram escolhidos fora da transação (há chamada de rede). Com a linha do
+  // excedente travada, confere de novo: outra chamada pode ter convidado alguém nesse meio tempo.
+  const matchesCompletos = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM excedentes WHERE id = ${excedenteId} FOR UPDATE`;
 
-  const matchesCriados = await prisma.$transaction(
-    candidatos.map((candidato, indice) => {
-      const posicao = posicaoJaOcupada + indice + 1;
-      const ativo = indice < vagasAtivasRestantes;
-
-      return prisma.match.create({
-        data: {
-          excedenteId,
-          instituicaoId: candidato.instituicao.id,
-          distanciaKm: candidato.distanciaKm,
-          status: ativo ? "PENDENTE" : "FILA",
-          posicao,
-          expiraEm: ativo ? expiraEm : null,
-        },
-      });
-    }),
-  );
-
-  const matchesIds = matchesCriados.map((m) => m.id);
-  const matchesCompletos = await prisma.match.findMany({
-    where: { id: { in: matchesIds } },
-    include: {
-      instituicao: { include: { usuario: true } },
-      excedente: { include: { estabelecimento: true } },
-    },
-  });
-
-  
-  for (const match of matchesCompletos) {
-    if (match.status === "PENDENTE" && match.instituicao?.usuario?.email) {
-      void enviarNotificacaoMatch(
-        "MATCH_CRIADO",
-        {
-          usuarioId: match.instituicao.usuario.id,
-          email: match.instituicao.usuario.email,
-          nome: match.instituicao.nome,
-        },
-        {
-          ...payloadNotificacaoMatch(match),
-          matchId: match.id,
-          prazoHoras: PRAZO_EXPIRACAO_HORAS,
-        },
+    const existentes = await tx.match.findMany({
+      where: {
+        excedenteId,
+        status: { in: ["FILA", "PENDENTE", "CONFIRMADO", "CONCLUIDO"] },
+      },
+      select: { instituicaoId: true, status: true },
+    });
+    if (existentes.some((m) => m.status === "CONFIRMADO" || m.status === "CONCLUIDO")) {
+      throw new MatchConflitoError(
+        "Este excedente já possui uma instituição confirmada; não é possível gerar novos matches.",
       );
     }
-  }
+
+    const jaConvidadas = new Set(existentes.map((m) => m.instituicaoId));
+    const novos = candidatos.filter((c) => !jaConvidadas.has(c.instituicao.id));
+    const vagas = Math.max(
+      0,
+      LIMITE_CANDIDATOS_ATIVOS -
+        existentes.filter((m) => m.status === "PENDENTE").length,
+    );
+
+    const criados = await tx.match.createManyAndReturn({
+      data: novos.map((candidato, indice) => ({
+        excedenteId,
+        instituicaoId: candidato.instituicao.id,
+        distanciaKm: candidato.distanciaKm,
+        status: indice < vagas ? ("PENDENTE" as const) : ("FILA" as const),
+        posicao: existentes.length + indice + 1,
+        expiraEm: indice < vagas ? expiraEm : null,
+      })),
+      select: { id: true },
+    });
+
+    return tx.match.findMany({
+      where: { id: { in: criados.map((m) => m.id) } },
+      include: RELACOES_COM_CONTATO,
+      orderBy: { posicao: "asc" },
+    });
+  });
 
   await invalidarChave(chaveExcedente(excedenteId));
   await invalidarCache("MATCHES");
 
+  // Quem ficou na fila só é avisado quando chegar a sua vez.
   for (const match of matchesCompletos) {
-    void dispararEventoWebhook("MATCH_CRIADO", payloadMatchWebhook(match));
+    if (match.status === "PENDENTE") anunciar("MATCH_CRIADO", match);
   }
 
-  
   if (usuarioId) {
     await registrarLog(
       usuarioId,
       "GERAR_MATCHES",
-      { excedenteId, quantidadeMatches: matchesCriados.length },
+      { excedenteId, quantidadeMatches: matchesCompletos.length },
       ip,
       userAgent,
     );
   }
 
-  return matchesCompletos;
+  return matchesCompletos.map(semContatos);
 }
 
 export async function atualizarStatusMatch(
@@ -298,30 +336,41 @@ export async function atualizarStatusMatch(
     return cancelarMatch(id, usuarioId, ip, userAgent);
 
   
-  const atualizacao = await prisma.match.updateMany({
-    where: { id, status: "CONFIRMADO" },
-    data: { status },
-  });
-
-  if (atualizacao.count === 0) {
-    const existente = await prisma.match.findUnique({ where: { id } });
-    if (!existente) throw new MatchNaoEncontradoError();
-    throw new MatchConflitoError(
-      "Só é possível concluir um match que esteja confirmado.",
-    );
-  }
-
-  const match = await prisma.match.findUniqueOrThrow({
+  const alvo = await prisma.match.findUnique({
     where: { id },
-    include: {
-      excedente: { include: { estabelecimento: true } },
-      instituicao: { include: { usuario: true } },
-    },
+    select: { excedente: { select: { tipoAlimento: true, quantidadeKg: true } } },
   });
+  if (!alvo) throw new MatchNaoEncontradoError();
 
-  await prisma.excedente.update({
-    where: { id: match.excedenteId },
-    data: { status: "COLETADO" },
+  // Pode consultar a IA, então fica fora da transação.
+  const { tipoAlimento, quantidadeKg } = alvo.excedente;
+  const fatores = await estimarFatoresAmbientais(tipoAlimento);
+
+  const match = await prisma.$transaction(async (tx) => {
+    const atualizacao = await tx.match.updateMany({
+      where: { id, status: "CONFIRMADO" },
+      data: {
+        status,
+        aguaVirtualLitro: quantidadeKg * fatores.aguaVirtualLitroPorKg,
+        co2EvitadoKg: quantidadeKg * fatores.co2KgPorKg,
+        areaAgricolaM2: quantidadeKg * fatores.areaAgricolaM2PorKg,
+      },
+    });
+    if (atualizacao.count === 0) {
+      throw new MatchConflitoError(
+        "Só é possível concluir um match que esteja confirmado.",
+      );
+    }
+
+    const concluido = await tx.match.findUniqueOrThrow({
+      where: { id },
+      include: RELACOES_COM_CONTATO,
+    });
+    await tx.excedente.update({
+      where: { id: concluido.excedenteId },
+      data: { status: "COLETADO" },
+    });
+    return concluido;
   });
   await invalidarCache("METRICS");
   await invalidarCache("EXCEDENTES");
@@ -337,20 +386,9 @@ export async function atualizarStatusMatch(
     userAgent,
   );
 
-  void dispararEventoWebhook("MATCH_CONCLUIDO", payloadMatchWebhook(match));
-  if (match.instituicao?.usuario?.email) {
-    void enviarNotificacaoMatch(
-      "MATCH_CONCLUIDO",
-      {
-        usuarioId: match.instituicao.usuario.id,
-        email: match.instituicao.usuario.email,
-        nome: match.instituicao.nome,
-      },
-      { ...payloadNotificacaoMatch(match), matchId: match.id },
-    );
-  }
+  anunciar("MATCH_CONCLUIDO", match);
 
-  return match;
+  return semContatos(match);
 }
 
 async function confirmarMatch(
@@ -397,10 +435,7 @@ async function confirmarMatch(
 
     const confirmado = await tx.match.findUniqueOrThrow({
       where: { id },
-      include: {
-        excedente: { include: { estabelecimento: { include: { usuario: true } } } },
-        instituicao: true,
-      },
+      include: RELACOES_COM_CONTATO,
     });
 
     await tx.match.updateMany({
@@ -438,27 +473,9 @@ async function confirmarMatch(
     userAgent,
   );
 
-  void dispararEventoWebhook("MATCH_CONFIRMADO", payloadMatchWebhook(resultado));
+  anunciar("MATCH_CONFIRMADO", resultado);
 
-  const usuarioEstabelecimento = resultado.excedente?.estabelecimento?.usuario;
-  if (usuarioEstabelecimento?.email) {
-    void enviarNotificacaoMatch(
-      "MATCH_CONFIRMADO",
-      {
-        usuarioId: usuarioEstabelecimento.id,
-        email: usuarioEstabelecimento.email,
-        nome: resultado.excedente?.estabelecimento?.nome ?? "estabelecimento",
-      },
-      {
-        ...payloadNotificacaoMatch(resultado),
-        destinatarioNome:
-          resultado.excedente?.estabelecimento?.nome ?? "estabelecimento",
-        matchId: resultado.id,
-      },
-    );
-  }
-
-  return resultado;
+  return semContatos(resultado);
 }
 
 async function cancelarMatch(
@@ -467,17 +484,22 @@ async function cancelarMatch(
   ip?: string,
   userAgent?: string,
 ) {
-  const resultado = await prisma.$transaction(async (tx) => {
-    const match = await tx.match.findUnique({ where: { id } });
-    if (!match) throw new MatchNaoEncontradoError();
+  const { cancelado: resultado, promovido, eraReserva } = await prisma.$transaction(async (tx) => {
+    const referencia = await tx.match.findUnique({
+      where: { id },
+      select: { excedenteId: true },
+    });
+    if (!referencia) throw new MatchNaoEncontradoError();
+
+    // Lê o status só depois de travar: antes disso ele pode mudar sob os nossos pés.
+    await tx.$queryRaw`SELECT id FROM excedentes WHERE id = ${referencia.excedenteId} FOR UPDATE`;
+    const match = await tx.match.findUniqueOrThrow({ where: { id } });
 
     if (match.status === "CONCLUIDO" || match.status === "CANCELADO") {
       throw new MatchConflitoError(
         `Este match já está ${match.status === "CONCLUIDO" ? "concluído" : "cancelado"}.`,
       );
     }
-
-    await tx.$queryRaw`SELECT id FROM excedentes WHERE id = ${match.excedenteId} FOR UPDATE`;
 
     const cancelamento = await tx.match.updateMany({
       where: {
@@ -494,24 +516,23 @@ async function cancelarMatch(
 
     const cancelado = await tx.match.findUniqueOrThrow({
       where: { id },
-      include: {
-        excedente: { include: { estabelecimento: true } },
-        instituicao: { include: { usuario: true } },
-      },
+      include: RELACOES_COM_CONTATO,
     });
 
-    const eraOExcedenteReservado = match.status === "CONFIRMADO";
-    if (eraOExcedenteReservado) {
-      await promoverProximaDaFila(tx, match.excedenteId, new Date());
+    const eraReserva = match.status === "CONFIRMADO";
+    if (eraReserva) {
       await tx.excedente.update({
         where: { id: match.excedenteId },
         data: { status: "DISPONIVEL" },
       });
-    } else if (match.status === "PENDENTE") {
-      await promoverProximaDaFila(tx, match.excedenteId, new Date());
     }
 
-    return cancelado;
+    const promovido =
+      eraReserva || match.status === "PENDENTE"
+        ? await promoverProximaDaFila(tx, match.excedenteId, new Date())
+        : null;
+
+    return { cancelado, promovido, eraReserva };
   });
 
   await Promise.all([
@@ -532,62 +553,47 @@ async function cancelarMatch(
     userAgent,
   );
 
-  void dispararEventoWebhook("MATCH_CANCELADO", payloadMatchWebhook(resultado));
-  if (resultado.instituicao?.usuario?.email) {
-    void enviarNotificacaoMatch(
-      "MATCH_CANCELADO",
-      {
-        usuarioId: resultado.instituicao.usuario.id,
-        email: resultado.instituicao.usuario.email,
-        nome: resultado.instituicao.nome,
-      },
-      { ...payloadNotificacaoMatch(resultado), matchId: resultado.id },
-    );
+  anunciar("MATCH_CANCELADO", resultado);
+  if (promovido) anunciar("MATCH_CRIADO", promovido);
+
+  // A confirmação tinha encerrado os outros convites. Sem refazê-los, o alimento voltaria a ficar
+  // disponível sem ninguém avisado. Quem acabou de desistir fica de fora.
+  if (eraReserva && !promovido) {
+    try {
+      await gerarMatches(
+        resultado.excedenteId,
+        undefined,
+        usuarioId,
+        ip,
+        userAgent,
+        resultado.instituicaoId,
+      );
+    } catch (erro) {
+      // O cancelamento já valeu; o doador ainda pode buscar instituições pela tela.
+      console.error("[match.service][cancelarMatch] falha ao refazer convites:", erro);
+    }
   }
 
-  return resultado;
+  return semContatos(resultado);
 }
 
 async function promoverProximaDaFila(
   tx: Prisma.TransactionClient,
   excedenteId: string,
   agora: Date,
-): Promise<{ promovidoId: string } | null> {
+): Promise<MatchComContatos | null> {
   const proxima = await tx.match.findFirst({
     where: { excedenteId, status: "FILA" },
     orderBy: { posicao: "asc" },
-    include: {
-      instituicao: { include: { usuario: true } },
-      excedente: { include: { estabelecimento: true } },
-    },
+    select: { id: true },
   });
-
   if (!proxima) return null;
 
-  const expiraEm = calcularExpiracao(agora);
-  await tx.match.update({
+  return tx.match.update({
     where: { id: proxima.id },
-    data: { status: "PENDENTE", expiraEm },
+    data: { status: "PENDENTE", expiraEm: calcularExpiracao(agora) },
+    include: RELACOES_COM_CONTATO,
   });
-
-  if (proxima.instituicao?.usuario?.email) {
-    void enviarNotificacaoMatch(
-      "MATCH_CRIADO",
-      {
-        usuarioId: proxima.instituicao.usuario.id,
-        email: proxima.instituicao.usuario.email,
-        nome: proxima.instituicao.nome,
-      },
-      {
-        ...payloadNotificacaoMatch(proxima),
-        matchId: proxima.id,
-        prazoHoras: PRAZO_EXPIRACAO_HORAS,
-      },
-    );
-  }
-  void dispararEventoWebhook("MATCH_CRIADO", payloadMatchWebhook(proxima));
-
-  return { promovidoId: proxima.id };
 }
 
 export async function processarExpiracoes(agora: Date = new Date()) {
@@ -612,6 +618,8 @@ export async function processarExpiracoes(agora: Date = new Date()) {
 }
 
 async function expirarMatch(id: string, excedenteId: string, agora: Date) {
+  let promovido: MatchComContatos | null = null;
+
   const resultado = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM excedentes WHERE id = ${excedenteId} FOR UPDATE`;
 
@@ -624,13 +632,13 @@ async function expirarMatch(id: string, excedenteId: string, agora: Date) {
       return { excedenteId, matchId: id, acao: "ja_resolvido" as const };
     }
 
-    const promovido = await promoverProximaDaFila(tx, excedenteId, agora);
+    promovido = await promoverProximaDaFila(tx, excedenteId, agora);
     if (promovido) {
       return {
         excedenteId,
         matchId: id,
         acao: "promoveu_proxima" as const,
-        proximoMatchId: promovido.promovidoId,
+        proximoMatchId: promovido.id,
       };
     }
 
@@ -651,31 +659,10 @@ async function expirarMatch(id: string, excedenteId: string, agora: Date) {
   if (resultado.acao !== "ja_resolvido") {
     const matchExpirado = await prisma.match.findUnique({
       where: { id },
-      include: {
-        excedente: { include: { estabelecimento: true } },
-        instituicao: { include: { usuario: true } },
-      },
+      include: RELACOES_COM_CONTATO,
     });
-    if (matchExpirado) {
-      void dispararEventoWebhook(
-        "MATCH_EXPIRADO",
-        payloadMatchWebhook(matchExpirado),
-      );
-      if (matchExpirado.instituicao?.usuario?.email) {
-        void enviarNotificacaoMatch(
-          "MATCH_EXPIRADO",
-          {
-            usuarioId: matchExpirado.instituicao.usuario.id,
-            email: matchExpirado.instituicao.usuario.email,
-            nome: matchExpirado.instituicao.nome,
-          },
-          {
-            ...payloadNotificacaoMatch(matchExpirado),
-            matchId: matchExpirado.id,
-          },
-        );
-      }
-    }
+    if (matchExpirado) anunciar("MATCH_EXPIRADO", matchExpirado);
+    if (promovido) anunciar("MATCH_CRIADO", promovido);
   }
 
   return resultado;

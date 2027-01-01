@@ -13,9 +13,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-dvh flex-col lg:flex-row">
       <SidebarAdmin />
-      <div className="flex-1 min-w-0">{children}</div>
+      <main id="conteudo" className="min-w-0 flex-1">
+        {children}
+      </main>
     </div>
   );
 }

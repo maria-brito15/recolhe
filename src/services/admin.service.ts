@@ -6,7 +6,8 @@ import type {
   AtualizarUsuarioAdminInput,
   FiltrosUsuariosInput,
 } from "@/lib/schemas/admin";
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import { buscarUsuarioPorEmail, EmailJaCadastradoError } from "./usuario.service";
 import {
   comCache,
   chaveMetricasGlobaisAdmin,
@@ -32,6 +33,7 @@ export async function listarUsuarios(filtros: FiltrosUsuariosInput) {
     prisma.usuario.findMany({
       where,
       include: { estabelecimento: true, instituicao: true },
+      omit: { senhaHash: true },
       skip: (page - 1) * size,
       take: size,
       orderBy: { criadoEm: "desc" },
@@ -40,7 +42,7 @@ export async function listarUsuarios(filtros: FiltrosUsuariosInput) {
   ]);
 
   return {
-    usuarios: usuarios.map(({ senhaHash, ...rest }) => rest),
+    usuarios,
     page,
     size,
     total,
@@ -48,46 +50,43 @@ export async function listarUsuarios(filtros: FiltrosUsuariosInput) {
 }
 
 export async function criarUsuario(data: CriarUsuarioAdminInput) {
-  const { estabelecimento, instituicao, senha, ...rest } = data;
+  const { nome, email, senha, role, estabelecimento, instituicao } = data;
 
-  const existente = await prisma.usuario.findUnique({
-    where: { email: rest.email },
-  });
-  if (existente) throw new Error("Este email já está cadastrado.");
+  if (await buscarUsuarioPorEmail(email)) throw new EmailJaCadastradoError();
 
   const senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
 
-  let estabelecimentoId: string | undefined;
-  let instituicaoId: string | undefined;
-
-  if (data.role === "ESTABELECIMENTO") {
-    if (!estabelecimento)
-      throw new Error("Dados do estabelecimento são obrigatórios.");
-    const created = await prisma.estabelecimento.create({
-      data: estabelecimento,
-    });
-    estabelecimentoId = created.id;
-  } else if (data.role === "INSTITUICAO") {
-    if (!instituicao) throw new Error("Dados da instituição são obrigatórios.");
-    const created = await prisma.instituicao.create({ data: instituicao });
-    instituicaoId = created.id;
-  }
-
-  const usuario = await prisma.usuario.create({
-    data: {
-      ...rest,
-      senhaHash,
-      role: data.role,
-      estabelecimentoId,
-      instituicaoId,
-    },
-  });
+  // O schema garante os dados da entidade para cada perfil. Criada junto com a conta, numa só
+  // gravação: se o usuário falhar, não sobra entidade órfã.
+  const usuario = await traduzirEmailRepetido(
+    prisma.usuario.create({
+      data: {
+        nome,
+        email,
+        senhaHash,
+        role,
+        ...(role === "ESTABELECIMENTO" && {
+          estabelecimento: { create: estabelecimento },
+        }),
+        ...(role === "INSTITUICAO" && { instituicao: { create: instituicao } }),
+      },
+      omit: { senhaHash: true },
+    }),
+  );
 
   await invalidarChave(chaveMetricasGlobaisAdmin());
+  return usuario;
+}
 
-  
-  const { senhaHash: _senhaHash, ...usuarioSemSenha } = usuario;
-  return usuarioSemSenha;
+async function traduzirEmailRepetido<T>(gravacao: Promise<T>): Promise<T> {
+  try {
+    return await gravacao;
+  } catch (erro) {
+    if (erro instanceof Prisma.PrismaClientKnownRequestError && erro.code === "P2002") {
+      throw new EmailJaCadastradoError();
+    }
+    throw erro;
+  }
 }
 
 export async function atualizarUsuario(
@@ -96,20 +95,17 @@ export async function atualizarUsuario(
 ) {
   const { senha, ...rest } = data;
 
-  const updateData: Prisma.UsuarioUpdateInput = { ...rest };
-  if (senha) {
-    updateData.senhaHash = await bcrypt.hash(senha, SALT_ROUNDS);
-  }
-
-  const usuario = await prisma.usuario.update({
-    where: { id },
-    data: updateData,
-    include: { estabelecimento: true, instituicao: true },
-  });
-
-  
-  const { senhaHash: _senhaHash, ...usuarioSemSenha } = usuario;
-  return usuarioSemSenha;
+  return traduzirEmailRepetido(
+    prisma.usuario.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(senha && { senhaHash: await bcrypt.hash(senha, SALT_ROUNDS) }),
+      },
+      include: { estabelecimento: true, instituicao: true },
+      omit: { senhaHash: true },
+    }),
+  );
 }
 
 export async function deletarUsuario(id: string) {

@@ -17,10 +17,10 @@ import {
 import type { FiltrosNotificacoesEmail } from "@/types/api";
 import type { NotificacaoEmail } from "@/types/domain";
 
-const TOM_STATUS: Record<string, "lima" | "vermelho" | "ambar"> = {
-  SUCESSO: "lima",
-  FALHA: "vermelho",
-  PENDENTE: "ambar",
+const TOM_STATUS: Record<string, "folha" | "erro" | "manteiga"> = {
+  SUCESSO: "folha",
+  FALHA: "erro",
+  PENDENTE: "manteiga",
 };
 
 function formatarDataHora(data: Date | string) {
@@ -57,7 +57,7 @@ export default function AdminNotificacoesPage() {
         descricao="Histórico de emails disparados pela plataforma, com status de entrega."
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-2 gap-3 max-w-xl">
           <Selecao
             rotulo="Status"
@@ -92,19 +92,19 @@ export default function AdminNotificacoesPage() {
               <tbody>
                 {data.notificacoes.map((notif) => (
                   <TabelaLinha key={notif.id} aoClicar={() => setSelecionada(notif)}>
-                    <TabelaCelula className="text-grafite">{notif.destinatarioEmail}</TabelaCelula>
-                    <TabelaCelula className="text-grafite-suave max-w-[220px] truncate">
+                    <TabelaCelula className="text-tinta">{notif.destinatarioEmail}</TabelaCelula>
+                    <TabelaCelula className="text-tinta-suave max-w-[220px] truncate">
                       {notif.assunto}
                     </TabelaCelula>
-                    <TabelaCelula className="text-xs text-grafite-suave">{notif.evento}</TabelaCelula>
+                    <TabelaCelula className="text-xs text-tinta-suave">{notif.evento}</TabelaCelula>
                     <TabelaCelula>
                       <Selo tom={TOM_STATUS[notif.status] ?? "neutro"}>{notif.status}</Selo>
                     </TabelaCelula>
-                    <TabelaCelula className="tipo-num text-xs text-grafite-suave/80 whitespace-nowrap">
+                    <TabelaCelula className="tipo-num text-xs text-tinta-suave whitespace-nowrap">
                       {formatarDataHora(notif.criadoEm)}
                     </TabelaCelula>
                     <TabelaCelula>
-                      <span className="text-xs text-lima-alta">Ver</span>
+                      <span className="text-xs text-tomate">Ver</span>
                     </TabelaCelula>
                   </TabelaLinha>
                 ))}
@@ -129,17 +129,17 @@ export default function AdminNotificacoesPage() {
           <div className="flex flex-col gap-3 text-sm">
             <div className="flex items-center gap-2">
               <Selo tom={TOM_STATUS[selecionada.status] ?? "neutro"}>{selecionada.status}</Selo>
-              <span className="tipo-num text-xs text-grafite-suave">
+              <span className="tipo-num text-xs text-tinta-suave">
                 {selecionada.tentativas} tentativa(s)
               </span>
             </div>
-            <p className="text-grafite-suave">
-              Para: <span className="text-grafite">{selecionada.destinatarioEmail}</span>
+            <p className="text-tinta-suave">
+              Para: <span className="text-tinta">{selecionada.destinatarioEmail}</span>
             </p>
             {selecionada.erro && (
               <div>
-                <p className="text-xs uppercase text-vermelho/80 mb-1">Erro</p>
-                <p className="text-xs text-vermelho">{selecionada.erro}</p>
+                <p className="text-xs uppercase text-erro mb-1">Erro</p>
+                <p className="text-xs text-erro">{selecionada.erro}</p>
               </div>
             )}
             {selecionada.status === "FALHA" && (

@@ -14,5 +14,7 @@ export const ERROS = {
   naoEncontrado: (recurso: string) =>
     erroResponse(`${recurso} não encontrado`, 404),
   interno: (contexto: string) => erroResponse(`Erro ao ${contexto}`, 500),
+  muitasTentativas: () =>
+    erroResponse("Muitas tentativas. Aguarde um pouco e tente de novo.", 429),
   conflito: (mensagem: string) => erroResponse(mensagem, 409),
 } as const;

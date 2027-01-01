@@ -1,13 +1,14 @@
 // lib/schemas/admin.ts
 
 import { z } from "zod";
+import { emailSchema } from "./email";
 import { estabelecimentoSchema } from "./estabelecimento";
 import { instituicaoSchema } from "./instituicao";
 
 export const criarUsuarioAdminSchema = z
   .object({
     nome: z.string().min(1, "Nome é obrigatório"),
-    email: z.string().email("Email inválido"),
+    email: emailSchema,
     senha: z.string().min(8, "Senha deve ter no mínimo 8 caracteres"),
     role: z.enum(["ADMIN", "ESTABELECIMENTO", "INSTITUICAO"]),
     estabelecimento: estabelecimentoSchema.optional(),
@@ -32,7 +33,7 @@ export const criarUsuarioAdminSchema = z
 
 export const atualizarUsuarioAdminSchema = z.object({
   nome: z.string().min(1).optional(),
-  email: z.string().email().optional(),
+  email: emailSchema.optional(),
   senha: z.string().min(8).optional(),
   role: z.enum(["ADMIN", "ESTABELECIMENTO", "INSTITUICAO"]).optional(),
   estabelecimentoId: z.string().cuid().optional(),

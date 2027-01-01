@@ -1,19 +1,20 @@
-export function EsqueletoCartao() {
+export function Linhas({ quantidade = 3 }: { quantidade?: number }) {
   return (
-    <div className="rounded-2xl border border-linha bg-creme-alto p-5 h-[172px] flex flex-col gap-3 animate-pulse">
-      <div className="h-5 w-2/3 bg-creme-alto-2 rounded" />
-      <div className="h-8 w-1/3 bg-creme-alto-2 rounded" />
-      <div className="mt-auto h-3 w-full bg-creme-alto-2 rounded" />
-      <div className="h-3 w-2/3 bg-creme-alto-2 rounded" />
+    <div role="status" className="space-y-2">
+      <span className="sr-only">Carregando</span>
+      {Array.from({ length: quantidade }, (_, i) => (
+        <div key={i} className="h-16 animate-pulse rounded-2xl bg-papel-3" />
+      ))}
     </div>
   );
 }
 
 export function GradeEsqueletos({ quantidade = 6 }: { quantidade?: number }) {
   return (
-    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-      {Array.from({ length: quantidade }).map((_, i) => (
-        <EsqueletoCartao key={i} />
+    <div role="status" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <span className="sr-only">Carregando</span>
+      {Array.from({ length: quantidade }, (_, i) => (
+        <div key={i} className="h-56 animate-pulse rounded-2xl bg-papel-3" />
       ))}
     </div>
   );

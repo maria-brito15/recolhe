@@ -2,6 +2,7 @@
 
 import { useFetch } from "./useFetch";
 import { useMutation } from "./useMutation";
+import { montarQuery } from "../query-string";
 import type {
   ListaExcedentesResponse,
   BuscarExcedenteResponse,
@@ -12,19 +13,9 @@ import type {
   FiltrosExcedentes,
 } from "@/types/api";
 
-function montarQuery(filtros: FiltrosExcedentes): string {
-  const params = new URLSearchParams();
-  Object.entries(filtros).forEach(([chave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== "") {
-      params.set(chave, String(valor));
-    }
-  });
-  return params.toString();
-}
-
-export function useListarExcedentes(filtros: FiltrosExcedentes = {}) {
+export function useListarExcedentes(filtros: FiltrosExcedentes | null = {}) {
   const query = montarQuery({ page: 1, size: 12, ...filtros });
-  return useFetch<ListaExcedentesResponse>(`/api/excedentes?${query}`);
+  return useFetch<ListaExcedentesResponse>(filtros ? `/api/excedentes?${query}` : null);
 }
 
 export function useBuscarExcedente(id: string | null) {
@@ -40,7 +31,7 @@ export function useCriarExcedente() {
 
 export function useAtualizarExcedente() {
   return useMutation<AtualizarExcedenteResponse, AtualizarExcedenteBody>({
-    method: "PUT",
+    method: "PATCH",
     invalidar: ["/api/excedentes"],
   });
 }

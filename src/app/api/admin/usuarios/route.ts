@@ -6,6 +6,7 @@ import {
   filtrosUsuariosSchema,
 } from "@/lib/schemas/admin";
 import { listarUsuarios, criarUsuario } from "@/services/admin.service";
+import { EmailJaCadastradoError } from "@/services/usuario.service";
 import { registrarLog } from "@/services/log.service";
 import { ERROS } from "@/lib/http/responses";
 import { getClientIp } from "@/lib/http/request-utils";
@@ -60,9 +61,8 @@ export const POST = medirRota("/api/admin/usuarios", "POST", async (request: Nex
     );
     return NextResponse.json({ usuario }, { status: 201 });
   } catch (erro) {
-    const mensagem =
-      erro instanceof Error ? erro.message : "Erro ao criar usuário";
+    if (erro instanceof EmailJaCadastradoError) return ERROS.conflito(erro.message);
     await registrarErro("admin/usuarios][POST", erro, { usuarioId: session.user.id });
-    return ERROS.conflito(mensagem);
+    return ERROS.interno("criar usuário");
   }
 });

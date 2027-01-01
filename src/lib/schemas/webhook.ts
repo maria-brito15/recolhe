@@ -11,6 +11,11 @@ export const EVENTOS_WEBHOOK = [
   "MATCH_EXPIRADO",
 ] as const;
 
+/** Eventos que geram e-mail. EXCEDENTE_CRIADO só existe como webhook. */
+export const EVENTOS_EMAIL = EVENTOS_WEBHOOK.filter(
+  (evento) => evento !== "EXCEDENTE_CRIADO",
+);
+
 export const eventoWebhookSchema = z.enum(EVENTOS_WEBHOOK);
 
 export const criarWebhookSchema = z.object({
@@ -44,7 +49,11 @@ export const atualizarWebhookSchema = z.object({
 const CAMPOS_ORDENACAO_WEBHOOK = ["criadoEm", "nome"] as const;
 
 export const filtrarWebhooksSchema = paginacaoSchema.extend({
-  ativo: z.coerce.boolean().optional(),
+  // z.coerce.boolean() transformaria o texto "false" em true.
+  ativo: z
+    .enum(["true", "false"])
+    .transform((valor) => valor === "true")
+    .optional(),
   evento: eventoWebhookSchema.optional(),
   busca: z.string().min(1).optional(),
   ordenarPor: z.enum(CAMPOS_ORDENACAO_WEBHOOK).default("criadoEm"),

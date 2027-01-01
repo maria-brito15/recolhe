@@ -1,97 +1,90 @@
 "use client";
 
-import { useState } from "react";
-import { useListarExcedentes } from "@/lib/hooks/useExcedentes";
+import { useCallback, useState } from "react";
+import { useSession } from "next-auth/react";
+import { Paginacao } from "@/components/admin/Paginacao";
 import { CartaoExcedente } from "@/components/excedentes/CartaoExcedente";
 import { FiltrosExcedentesBar } from "@/components/excedentes/FiltrosExcedentesBar";
+import { Aviso } from "@/components/ui/Aviso";
 import { GradeEsqueletos } from "@/components/ui/Esqueleto";
 import { EstadoVazio } from "@/components/ui/EstadoVazio";
-import { Botao } from "@/components/ui/Botao";
+import { Pagina } from "@/components/ui/Pagina";
+import { PrecisaEntrar } from "@/components/ui/PrecisaEntrar";
+import { useListarExcedentes } from "@/lib/hooks/useExcedentes";
+import { useBuscarInstituicao } from "@/lib/hooks/useInstituicoes";
 import type { FiltrosExcedentes } from "@/types/api";
 
+const TAMANHO = 12;
+
 export default function ExcedentesPage() {
+  const { data: session, status } = useSession();
   const [filtros, setFiltros] = useState<FiltrosExcedentes>({
     status: "DISPONIVEL",
     ordenarPor: "previstoPara",
     ordem: "asc",
     page: 1,
   });
+  const mudar = useCallback(
+    (mudanca: Partial<FiltrosExcedentes>) => setFiltros((atual) => ({ ...atual, page: 1, ...mudanca })),
+    [],
+  );
 
-  const { data, carregando, erro } = useListarExcedentes(filtros);
+  const instituicao = useBuscarInstituicao(session?.user?.instituicaoId ?? null).data?.instituicao;
+  const { data, carregando, erro } = useListarExcedentes(
+    session?.user
+      ? {
+          ...filtros,
+          size: TAMANHO,
+          // Com a posição da instituição, cada etiqueta mostra a distância.
+          latitude: instituicao?.latitude,
+          longitude: instituicao?.longitude,
+        }
+      : null,
+  );
 
-  const total = data?.total ?? 0;
-  const size = filtros.size ?? 12;
-  const totalPaginas = Math.max(1, Math.ceil(total / size));
-  const paginaAtual = filtros.page ?? 1;
+  if (status === "unauthenticated") {
+    return (
+      <PrecisaEntrar titulo="Excedentes" texto="Os alimentos disponíveis aparecem para quem tem conta." />
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12 w-full flex-1">
+    <Pagina titulo="O que tem hoje">
       <div className="mb-8">
-        <span className="text-xs uppercase tracking-widest text-lima-alta">
-          Excedentes na rede
-        </span>
-        <h1 className="mt-2 font-display text-3xl sm:text-4xl tracking-tight">
-          O que está disponível agora
-        </h1>
-        <p className="mt-2 text-grafite-suave max-w-xl">
-          Filtre por tipo, status e o que você está procurando. Cada card leva
-          ao detalhe do excedente e às instituições compatíveis.
-        </p>
+        <FiltrosExcedentesBar
+          filtros={filtros}
+          podeOrdenarPorDistancia={!!instituicao}
+          aoMudar={mudar}
+        />
       </div>
 
-      <div className="mb-8">
-        <FiltrosExcedentesBar filtros={filtros} aoMudar={setFiltros} />
-      </div>
-
-      {carregando && <GradeEsqueletos />}
-
-      {!carregando && erro && (
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {(carregando || status === "loading") && <GradeEsqueletos />}
+      {data && data.excedentes.length === 0 && (
         <EstadoVazio
-          titulo="Não foi possível carregar os excedentes"
-          texto="Verifique sua conexão e tente novamente em instantes."
+          titulo="Nada com esses filtros"
+          texto="Troque a situação ou apague a busca para ver mais."
         />
       )}
-
-      {!carregando && !erro && data && data.excedentes.length === 0 && (
-        <EstadoVazio
-          titulo="Nada por aqui ainda"
-          texto="Nenhum excedente encontrado com esses filtros. Tente ampliar a busca ou volte mais tarde."
-        />
-      )}
-
-      {!carregando && !erro && data && data.excedentes.length > 0 && (
+      {data && data.excedentes.length > 0 && (
         <>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {data.excedentes.map((excedente) => (
-              <CartaoExcedente key={excedente.id} excedente={excedente} />
+              <li key={excedente.id}>
+                <CartaoExcedente excedente={excedente} />
+              </li>
             ))}
-          </div>
-
-          {totalPaginas > 1 && (
-            <div className="mt-10 flex items-center justify-center gap-3">
-              <Botao
-                variante="secundario"
-                tamanho="sm"
-                disabled={paginaAtual <= 1}
-                onClick={() => setFiltros({ ...filtros, page: paginaAtual - 1 })}
-              >
-                Anterior
-              </Botao>
-              <span className="tipo-num text-sm text-grafite-suave">
-                {paginaAtual} de {totalPaginas}
-              </span>
-              <Botao
-                variante="secundario"
-                tamanho="sm"
-                disabled={paginaAtual >= totalPaginas}
-                onClick={() => setFiltros({ ...filtros, page: paginaAtual + 1 })}
-              >
-                Próxima
-              </Botao>
-            </div>
-          )}
+          </ul>
+          <Paginacao
+            pagina={filtros.page ?? 1}
+            totalPaginas={Math.ceil(data.total / TAMANHO)}
+            aoMudar={(page) => {
+              mudar({ page });
+              window.scrollTo({ top: 0 });
+            }}
+          />
         </>
       )}
-    </div>
+    </Pagina>
   );
 }

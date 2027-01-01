@@ -72,6 +72,8 @@ export async function enviarWebhook(
         "User-Agent": "ReColhe-Webhooks/1.0",
       },
       body: corpo,
+      // Um redirecionamento poderia levar a um endereço interno, escapando do ssrf-guard.
+      redirect: "manual",
       signal: controller.signal,
     });
 

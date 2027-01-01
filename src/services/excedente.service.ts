@@ -20,6 +20,14 @@ import type {
 } from "@/lib/schemas/excedente";
 import { registrarLog } from "./log.service";
 import { dispararEventoWebhook } from "./webhook.service";
+import { depoisDaResposta } from "@/lib/http/depois-da-resposta";
+
+export class ExcedenteConflitoError extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ExcedenteConflitoError";
+  }
+}
 
 const RAIO_KM_MATCH_AUTOMATICO = Number(process.env.MATCH_RAIO_KM_PADRAO) || 10;
 
@@ -254,7 +262,7 @@ export async function criarExcedente(
     userAgent,
   );
 
-  void dispararEventoWebhook("EXCEDENTE_CRIADO", {
+  const evento = {
     excedenteId: excedente.id,
     estabelecimentoId: excedente.estabelecimentoId,
     estabelecimentoNome: excedente.estabelecimento?.nome ?? null,
@@ -263,7 +271,8 @@ export async function criarExcedente(
     previstoPara: excedente.previstoPara.toISOString(),
     status: excedente.status,
     quantidadeMatchesGerados: matches.length,
-  });
+  };
+  depoisDaResposta(() => dispararEventoWebhook("EXCEDENTE_CRIADO", evento));
 
   return { ...excedente, matches };
 }
@@ -287,12 +296,22 @@ export async function atualizarExcedente(
   ip?: string,
   userAgent?: string,
 ) {
-  const excedente = await prisma.excedente.update({
-    where: { id },
+  // Depois da reserva, a instituição já conta com o que foi anunciado.
+  const editavel = await prisma.excedente.updateMany({
+    where: { id, status: "DISPONIVEL" },
     data: {
       ...data,
       ...(data.previstoPara && { previstoPara: new Date(data.previstoPara) }),
     },
+  });
+  if (editavel.count === 0) {
+    throw new ExcedenteConflitoError(
+      "Só é possível editar um excedente que ainda está disponível.",
+    );
+  }
+
+  const excedente = await prisma.excedente.findUniqueOrThrow({
+    where: { id },
     include: { estabelecimento: true },
   });
 

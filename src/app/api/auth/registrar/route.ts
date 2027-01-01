@@ -7,8 +7,11 @@ import {
 } from "@/services/usuario.service";
 import { ERROS } from "@/lib/http/responses";
 import { getClientIp } from "@/lib/http/request-utils";
+import { LimiteDeTentativas } from "@/lib/http/limite";
 import { medirRota } from "@/lib/http/medir-rota";
 import { registrarErro } from "@/lib/logger";
+
+const limiteCadastro = new LimiteDeTentativas(10, 60 * 60 * 1000);
 
 export const POST = medirRota("/api/auth/registrar", "POST", async (request: NextRequest) => {
   let body: unknown;
@@ -23,8 +26,12 @@ export const POST = medirRota("/api/auth/registrar", "POST", async (request: Nex
     return ERROS.dadosInvalidos(resultado.error.flatten());
   }
 
+  const ip = getClientIp(request);
+  const chave = ip ?? "local";
+  if (limiteCadastro.excedido(chave)) return ERROS.muitasTentativas();
+  limiteCadastro.registrar(chave);
+
   try {
-    const ip = getClientIp(request);
     const userAgent = request.headers.get("user-agent") || undefined;
     const usuario = await registrarUsuario(resultado.data, ip, userAgent);
     return NextResponse.json({ usuario }, { status: 201 });

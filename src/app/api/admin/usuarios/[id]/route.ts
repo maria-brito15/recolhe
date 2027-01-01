@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { atualizarUsuarioAdminSchema } from "@/lib/schemas/admin";
 import { atualizarUsuario, deletarUsuario } from "@/services/admin.service";
+import { EmailJaCadastradoError } from "@/services/usuario.service";
 import { registrarLog } from "@/services/log.service";
 import { ERROS } from "@/lib/http/responses";
 import { getClientIp } from "@/lib/http/request-utils";
@@ -27,12 +28,11 @@ export const GET = medirRota(
       const usuario = await prisma.usuario.findUnique({
         where: { id },
         include: { estabelecimento: true, instituicao: true },
+        omit: { senhaHash: true },
       });
       if (!usuario) return ERROS.naoEncontrado("Usuário");
 
-      
-      const { senhaHash, ...usuarioSemSenha } = usuario;
-      return NextResponse.json({ usuario: usuarioSemSenha });
+      return NextResponse.json({ usuario });
     } catch (erro) {
       await registrarErro("admin/usuarios/:id][GET", erro, {
         rota: "/api/admin/usuarios/:id",
@@ -65,26 +65,27 @@ export const PATCH = medirRota(
     }
 
     try {
+      const { senha, ...alteracoes } = resultado.data;
       const usuario = await atualizarUsuario(id, resultado.data);
       const ip = getClientIp(request);
       const userAgent = request.headers.get("user-agent") || undefined;
       await registrarLog(
         session.user.id,
         "ATUALIZAR_USUARIO_ADMIN",
-        { usuarioId: id, alteracoes: resultado.data },
+        // A senha nunca vai para o log, só o fato de ter mudado.
+        { usuarioId: id, alteracoes: { ...alteracoes, senhaAlterada: Boolean(senha) } },
         ip,
         userAgent,
       );
       return NextResponse.json({ usuario });
     } catch (erro) {
-      const mensagem =
-        erro instanceof Error ? erro.message : "Erro ao atualizar usuário";
+      if (erro instanceof EmailJaCadastradoError) return ERROS.conflito(erro.message);
       await registrarErro("admin/usuarios/:id][PATCH", erro, {
         rota: "/api/admin/usuarios/:id",
         metodo: "PATCH",
         usuarioId: session.user.id,
       });
-      return ERROS.conflito(mensagem);
+      return ERROS.interno("atualizar usuário");
     }
   },
 );

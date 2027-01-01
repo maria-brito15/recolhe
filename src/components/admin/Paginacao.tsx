@@ -11,11 +11,11 @@ export function Paginacao({
 }) {
   if (totalPaginas <= 1) return null;
   return (
-    <div className="flex items-center justify-center gap-3 py-6">
+    <nav aria-label="Páginas" className="flex items-center justify-center gap-3 py-6">
       <Botao variante="secundario" tamanho="sm" disabled={pagina <= 1} onClick={() => aoMudar(pagina - 1)}>
         Anterior
       </Botao>
-      <span className="tipo-num text-sm text-grafite-suave">
+      <span className="tipo-num text-sm text-tinta-suave">
         {pagina} de {totalPaginas}
       </span>
       <Botao
@@ -26,6 +26,6 @@ export function Paginacao({
       >
         Próxima
       </Botao>
-    </div>
+    </nav>
   );
 }

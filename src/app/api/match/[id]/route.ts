@@ -24,8 +24,19 @@ export const GET = medirRota(
     const { id } = await (contexto as Contexto).params;
 
     try {
+      const session = await auth();
+      const usuario = session?.user;
+      if (!usuario) return ERROS.naoAutorizado();
+
       const match = await buscarMatch(id);
       if (!match) return ERROS.naoEncontrado("Match");
+
+      const participa =
+        usuario.role === "ADMIN" ||
+        usuario.instituicaoId === match.instituicaoId ||
+        usuario.estabelecimentoId === match.excedente.estabelecimentoId;
+      if (!participa) return ERROS.acessoNegado();
+
       return NextResponse.json({ match });
     } catch (erro) {
       await registrarErro("api/match/:id][GET", erro, {

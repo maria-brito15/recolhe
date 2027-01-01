@@ -88,7 +88,7 @@ export async function refinarComDistanciaReal(
       ...c,
       distanciaKm: distanciasReais[i]?.distanciaKm ?? c.distanciaKm,
       duracaoMin: distanciasReais[i]?.duracaoMin,
-      distanciaReal: true,
+      distanciaReal: distanciasReais[i] != null,
     }));
 
     return [...refinados, ...restante];

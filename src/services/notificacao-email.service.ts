@@ -16,6 +16,7 @@ import {
   type DadosTemplateMatch,
   type TemplateEmail,
 } from "@/lib/email-templates";
+import { EVENTOS_EMAIL } from "@/lib/schemas/webhook";
 import type {
   AtualizarPreferenciaNotificacaoInput,
   FiltrarNotificacoesEmailInput,
@@ -60,7 +61,8 @@ export async function obterPreferenciaNotificacao(usuarioId: string) {
     where: { usuarioId },
   });
   
-  return preferencia ?? { usuarioId, eventos: [] as EventoWebhook[] };
+  // Sem registro, usuarioAceitaEvento aceita tudo: a tela precisa mostrar o mesmo.
+  return preferencia ?? { usuarioId, eventos: [...EVENTOS_EMAIL] as EventoWebhook[] };
 }
 
 export async function atualizarPreferenciaNotificacao(

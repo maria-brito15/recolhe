@@ -41,12 +41,14 @@ function ipV4EhPrivado(ip: string): boolean {
 
 function ipV6EhPrivado(ip: string): boolean {
   const normalizado = ip.toLowerCase();
-  if (normalizado === "::1") return true; // loopback
+  if (normalizado === "::1" || normalizado === "::") return true; // loopback e não especificado
+  if (normalizado.startsWith("ff")) return true; // multicast ff00::/8
+  if (normalizado.startsWith("64:ff9b:")) return true; // NAT64: embute um IPv4 qualquer
   if (normalizado.startsWith("::ffff:")) {
     // IPv4-mapped: reavalia como IPv4
     return ipV4EhPrivado(normalizado.replace("::ffff:", ""));
   }
-  if (normalizado.startsWith("fe80:")) return true; // link-local
+  if (/^fe[89ab]/.test(normalizado)) return true; // link-local fe80::/10
   if (normalizado.startsWith("fc") || normalizado.startsWith("fd")) return true; // unique local (fc00::/7)
   return false;
 }

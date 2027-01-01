@@ -12,6 +12,8 @@
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
 
+![Página inicial do ReColhe e telas de previsão e rota no celular](docs/telas.webp)
+
 ## Sumário
 
 - [Funcionalidades](#funcionalidades)
@@ -30,7 +32,9 @@
 - Convites às instituições próximas, em fila e com prazo de confirmação
 - Previsão de excedentes com IA
 - Relatório de impacto em PDF ou CSV: CO₂, água virtual, área agrícola e refeições
-- Mapas com rotas reais
+- Rota de coleta no mapa, com as paradas em ordem e link para o Google Maps
+- Local escolhido no mapa ou pela localização do aparelho
+- Interface feita primeiro para o celular
 - Avisos por e-mail, com preferências por tipo de evento
 - Painel administrativo com usuários, registros, erros, desempenho e webhooks
 
@@ -47,6 +51,7 @@
 | IA | Google Gemini |
 | Mapas e rotas | Leaflet, OpenStreetMap e OpenRouteService |
 | E-mail | Resend |
+| Testes | Vitest, com PostgreSQL real |
 | Hospedagem | Vercel, com tarefas agendadas |
 
 ## Como funciona
@@ -66,14 +71,33 @@ git clone https://github.com/maria-brito15/recolhe.git
 cd recolhe
 ```
 
-É preciso ter Node.js 20.9+ e PostgreSQL.
+É preciso ter Node.js 22+ e PostgreSQL.
 
 ```bash
 npm install
 cp .env.example .env
-npm run prisma:migrate
+npm run prisma:deploy
 npm run db:seed          # opcional: dados de demonstração
 npm run dev              # http://localhost:3000
+```
+
+O seed cria contas de demonstração com a senha `recolhe123`: `feira@recolhe.com`, `mercado@recolhe.com` e `produtor@recolhe.com` doam; `ong@recolhe.com`, `banco@recolhe.com` e `cozinha@recolhe.com` recebem; `admin@recolhe.com` administra. Ele apaga os excedentes existentes e não roda em produção.
+
+### Com Docker
+
+```bash
+cp .env.example .env     # preencha NEXTAUTH_SECRET
+docker compose up --build
+docker compose run --rm migrate npm run db:seed   # opcional
+```
+
+### Testes
+
+Os testes apagam os dados do banco que usam. Por segurança, só aceitam um banco local com nome terminado em `_test`.
+
+```bash
+docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
 ```
 
 ### Variáveis de ambiente
@@ -82,7 +106,7 @@ npm run dev              # http://localhost:3000
 |---|---|
 | `DATABASE_URL` | Conexão com o PostgreSQL |
 | `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Segredo das sessões e endereço da aplicação |
-| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME` | Endereço público e nome exibido |
+| `NEXT_PUBLIC_APP_URL` | Endereço público, usado na imagem de compartilhamento |
 | `MATCH_RAIO_KM_PADRAO` | Raio de busca, em km |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | IA, opcional |
 | `OPENROUTESERVICE_API_KEY` | Rotas reais, opcional |
@@ -99,6 +123,8 @@ Sem as chaves de IA e de rotas, o sistema usa cálculos próprios no lugar.
 | `npm run build` | Gera a versão de produção |
 | `npm start` | Inicia a versão de produção |
 | `npm run lint` | Executa o ESLint |
+| `npm run typecheck` | Confere os tipos |
+| `npm test` | Roda os testes |
 | `npm run prisma:deploy` | Aplica as migrações em produção |
 | `npm run prisma:studio` | Abre o Prisma Studio |
 
@@ -143,11 +169,14 @@ A documentação completa fica em `/docs`, com a aplicação em execução.
 | Convites | `/api/match`, `/api/match/:id`, `/api/match/expirar` |
 | Previsão | `/api/previsao` |
 | Relatório | `/api/relatorios/ods` |
+| Auditoria | `/api/admin/logs`, `/api/admin/logs/acoes` |
 | Métricas públicas | `/api/metrics` |
 | Notificações | `/api/usuario/preferencia-notificacao`, `/api/notificacoes/reentregar` |
 | Webhooks | `/api/admin/webhooks`, `/api/webhooks/reentregar` |
 
 As rotas administrativas exigem o perfil `ADMIN`. As tarefas agendadas exigem o cabeçalho `Authorization: Bearer <CRON_SECRET>`.
+
+O `vercel.json` agenda as tarefas a cada 15 minutos, o que pede um plano da Vercel que aceite essa frequência. Em outro caso, chame as mesmas rotas por um agendador externo.
 
 ## Decisões de implementação
 
@@ -164,6 +193,7 @@ As rotas administrativas exigem o perfil `ADMIN`. As tarefas agendadas exigem o 
 - Bloqueio de webhooks para endereços internos (proteção contra SSRF), com nova verificação de DNS a cada envio
 - Comparação de segredos em tempo constante
 - Registro de auditoria das ações importantes
+- Limite de tentativas de login e de cadastro, guardado na memória de cada instância
 
 ---
 
