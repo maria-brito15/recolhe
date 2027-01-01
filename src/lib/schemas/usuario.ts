@@ -1,12 +1,13 @@
 // lib/schemas/usuario.ts
 
 import { z } from "zod";
+import { emailSchema } from "./email";
 import { estabelecimentoSchema } from "./estabelecimento";
 import { instituicaoSchema } from "./instituicao";
 
 const camposBase = {
   nome: z.string().min(1, "Nome é obrigatório"),
-  email: z.string().email("Email inválido"),
+  email: emailSchema,
   senha: z.string().min(8, "Senha deve ter no mínimo 8 caracteres"),
 };
 

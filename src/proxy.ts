@@ -14,6 +14,7 @@ import { NextResponse } from "next/server";
 const ROTAS_PUBLICAS = [
   "/api/auth",
   "/api/docs",
+  "/api/metrics",
   "/login",
   "/api/match/expirar",
   "/api/webhooks/reentregar",

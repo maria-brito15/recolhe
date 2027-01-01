@@ -21,7 +21,7 @@ export const atualizarInstituicaoSchema = z.object({
   tipo: z.enum(["ONG", "BANCO_DE_ALIMENTOS", "COZINHA_SOLIDARIA"]).optional(),
   latitude: z.number().min(-90).max(90).optional(),
   longitude: z.number().min(-180).max(180).optional(),
-  capacidadeKg: z.number().positive().optional(),
+  capacidadeKg: z.number().positive().nullable().optional(),
 });
 
 export type InstituicaoInput = z.infer<typeof instituicaoSchema>;

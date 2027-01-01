@@ -1,66 +1,46 @@
 import Link from "next/link";
-import { Cartao } from "@/components/ui/Cartao";
-import { SeloStatusExcedente } from "@/components/ui/Selo";
+import { SeloStatus } from "@/components/ui/Selo";
+import { formatarPrazo, ROTULO_TIPO_ESTABELECIMENTO } from "@/lib/rotulos";
 import type { Excedente } from "@/types/api";
 
-const ROTULO_TIPO_ESTAB: Record<string, string> = {
-  FEIRA: "Feira",
-  MERCADO: "Mercado",
-  PRODUTOR: "Produtor",
-};
-
-function formatarData(data: Date | string) {
-  return new Date(data).toLocaleString("pt-BR", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
+/** A etiqueta amarela é o sinal de "ainda dá para pegar"; as demais ficam apagadas. */
 export function CartaoExcedente({
   excedente,
 }: {
   excedente: Excedente & { distanciaKm?: number | null };
 }) {
+  const { estabelecimento } = excedente;
+  const disponivel = excedente.status === "DISPONIVEL";
+
   return (
-    <Link href={`/excedentes/${excedente.id}`} className="group block">
-      <Cartao
-        etiqueta
-        className="p-5 h-full flex flex-col gap-3 transition-colors group-hover:border-lima/40"
+    <Link href={`/excedentes/${excedente.id}`} className="group block h-full">
+      <article
+        className={`etiqueta flex h-full flex-col gap-4 px-5 pb-5 ${disponivel ? "bg-manteiga" : "bg-papel-3"}`}
       >
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-display text-xl leading-snug">
-            {excedente.tipoAlimento}
-          </h3>
-          <SeloStatusExcedente status={excedente.status} />
-        </div>
-
-        <div className="flex items-baseline gap-1.5">
-          <span className="tipo-num text-3xl font-semibold text-lima-alta">
-            {excedente.quantidadeKg}
-          </span>
-          <span className="text-sm text-grafite-suave">kg disponíveis</span>
-        </div>
-
-        <div className="mt-auto pt-3 border-t border-linha flex flex-col gap-1.5 text-sm text-grafite-suave">
-          <div className="flex items-center justify-between">
-            <span>
-              {excedente.estabelecimento
-                ? `${ROTULO_TIPO_ESTAB[excedente.estabelecimento.tipo]} · ${excedente.estabelecimento.nome}`
-                : "Estabelecimento"}
-            </span>
-            {excedente.distanciaKm != null && (
-              <span className="tipo-num text-xs text-ardosia-alta shrink-0 ml-2">
-                {excedente.distanciaKm.toFixed(1)} km
+        <p className="cartaz tipo-num text-6xl">
+          {excedente.quantidadeKg.toLocaleString("pt-BR")}
+          <span className="ml-1 text-3xl">kg</span>
+        </p>
+        <h3 className="font-display text-xl leading-tight font-bold underline-offset-4 group-hover:underline">
+          {excedente.tipoAlimento}
+        </h3>
+        <div className="mt-auto border-t-2 border-tinta pt-3 text-sm">
+          {estabelecimento && (
+            <p>
+              {estabelecimento.nome}
+              <span className="block">
+                {ROTULO_TIPO_ESTABELECIMENTO[estabelecimento.tipo]}
+                {excedente.distanciaKm != null &&
+                  `, a ${excedente.distanciaKm.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`}
               </span>
-            )}
-          </div>
-          <div className="text-xs text-grafite-suave/70">
-            Previsto até {formatarData(excedente.previstoPara)}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="font-semibold">Até {formatarPrazo(excedente.previstoPara)}</p>
+            {!disponivel && <SeloStatus status={excedente.status} />}
           </div>
         </div>
-      </Cartao>
+      </article>
     </Link>
   );
 }

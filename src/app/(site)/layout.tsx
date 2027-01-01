@@ -8,8 +8,10 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   return (
     <>
       <Cabecalho usuario={session?.user} />
-      <main className="flex-1 flex flex-col">{children}</main>
-      <Rodape />
+      <main id="conteudo" className="flex flex-1 flex-col">
+        {children}
+      </main>
+      <Rodape comBarra={!!session?.user} />
     </>
   );
 }

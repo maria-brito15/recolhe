@@ -4,6 +4,8 @@ import type { CacheProvider } from "./contracts";
 
 type Entrada = { valor: unknown; expiraEm: number };
 
+const MAX_ENTRADAS = 1_000;
+
 export class MemoryCacheProvider implements CacheProvider {
   private store = new Map<string, Entrada>();
 
@@ -18,6 +20,11 @@ export class MemoryCacheProvider implements CacheProvider {
   }
 
   async set<T>(chave: string, valor: T, ttlSegundos: number): Promise<void> {
+    // Os filtros da URL entram na chave, então o número de chaves não tem limite natural.
+    if (this.store.size >= MAX_ENTRADAS && !this.store.has(chave)) {
+      const maisAntiga = this.store.keys().next().value;
+      if (maisAntiga !== undefined) this.store.delete(maisAntiga);
+    }
     this.store.set(chave, { valor, expiraEm: Date.now() + ttlSegundos * 1000 });
   }
 

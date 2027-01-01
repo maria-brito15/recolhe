@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import Script from "next/script";
 
 export default function PaginaDocumentacaoApi() {
@@ -53,19 +54,18 @@ export default function PaginaDocumentacaoApi() {
           window.dispatchEvent(new Event("swagger-ui-carregado"));
         }}
       />
-      <div className="bg-creme">
+      <div className="bg-papel">
         <div className="mx-auto max-w-6xl px-6 pt-10 pb-4">
-          <a href="/" className="inline-flex items-center gap-2 text-sm text-grafite-suave hover:text-lima-alta mb-4">
-            ← Voltar ao ReColhe
-          </a>
-          <span className="text-xs uppercase tracking-widest text-lima-alta">Referência técnica</span>
-          <h1 className="mt-2 font-display text-3xl tracking-tight text-grafite">API do ReColhe</h1>
-          <p className="mt-2 text-grafite-suave">
+          <Link href="/" className="inline-flex items-center gap-2 text-sm text-tinta-suave hover:text-tomate mb-4">
+            Voltar ao ReColhe
+          </Link>
+          <h1 className="mt-2 font-display text-3xl tracking-tight text-tinta">API do ReColhe</h1>
+          <p className="mt-2 text-tinta-suave">
             Documentação interativa de todos os endpoints — teste requisições diretamente aqui.
           </p>
         </div>
       </div>
-      <div id="swagger-ui" className="bg-grafite" />
+      <div id="swagger-ui" className="bg-papel" />
     </>
   );
 }

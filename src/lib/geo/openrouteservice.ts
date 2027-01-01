@@ -55,7 +55,7 @@ export interface DistanciaReal {
 export async function calcularMatrizDistancias(
   origem: PontoGeo,
   destinos: PontoGeo[],
-): Promise<DistanciaReal[]> {
+): Promise<(DistanciaReal | null)[]> {
   if (destinos.length === 0) return [];
 
   const locations = [
@@ -71,13 +71,18 @@ export async function calcularMatrizDistancias(
     units: "km",
   });
 
-  const distancias: number[] = dados?.distances?.[0] ?? [];
-  const duracoes: number[] = dados?.durations?.[0] ?? [];
+  const distancias: (number | null)[] = dados?.distances?.[0] ?? [];
+  const duracoes: (number | null)[] = dados?.durations?.[0] ?? [];
 
-  return destinos.map((_, i) => ({
-    distanciaKm: Number((distancias[i] ?? 0).toFixed(2)),
-    duracaoMin: Number(((duracoes[i] ?? 0) / 60).toFixed(1)),
-  }));
+  // O ORS devolve null quando não há caminho por rua; isso não é "0 km".
+  return destinos.map((_, i) => {
+    const distancia = distancias[i];
+    if (distancia == null) return null;
+    return {
+      distanciaKm: Number(distancia.toFixed(2)),
+      duracaoMin: Number(((duracoes[i] ?? 0) / 60).toFixed(1)),
+    };
+  });
 }
 
 export interface ParadaColeta {

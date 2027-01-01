@@ -5,7 +5,10 @@ const BOM_UTF8 = "\uFEFF";
 function escaparCampoCsv(valor: unknown): string {
   if (valor === null || valor === undefined) return "";
 
-  const texto = valor instanceof Date ? valor.toISOString() : String(valor);
+  let texto = valor instanceof Date ? valor.toISOString() : String(valor);
+
+  // Um nome como "=HYPERLINK(...)" viraria fórmula ao abrir na planilha.
+  if (typeof valor === "string" && /^[=+\-@\t\r]/.test(texto)) texto = `'${texto}`;
 
   if (/[",;\n\r]/.test(texto)) {
     return `"${texto.replace(/"/g, '""')}"`;

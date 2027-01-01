@@ -1,31 +1,41 @@
-import type { Metadata } from "next";
-import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { Provedores } from "@/components/Provedores";
 import "./globals.css";
 
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "900"],
-  style: ["normal", "italic"],
+  axes: ["wdth", "opsz"],
 });
 
-const inter = Inter({
-  variable: "--font-inter",
+const instrument = Instrument_Sans({
+  variable: "--font-instrument",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  variable: "--font-jetbrains",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-});
+const descricao =
+  "Feiras, mercados e produtores publicam o que sobrou. ONGs, bancos de alimentos e cozinhas solidárias próximas recebem o convite e vão buscar.";
 
 export const metadata: Metadata = {
-  title: "ReColhe — excedente que vira comida na mesa",
-  description:
-    "Conectamos feiras, mercados e produtores a ONGs, bancos de alimentos e cozinhas solidárias, para que nenhum excedente vá para o lixo.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: {
+    default: "ReColhe | Sobrou? Tem quem busque.",
+    template: "%s | ReColhe",
+  },
+  description: descricao,
+  openGraph: {
+    title: "Sobrou? Tem quem busque.",
+    description: descricao,
+    siteName: "ReColhe",
+    locale: "pt_BR",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#d22b14",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -36,9 +46,15 @@ export default function RootLayout({
   return (
     <html
       lang="pt-BR"
-      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} h-full antialiased`}
+      className={`${bricolage.variable} ${instrument.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-creme text-grafite textura-trama">
+      <body className="min-h-full flex flex-col">
+        <a
+          href="#conteudo"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-tinta focus:px-4 focus:py-3 focus:text-papel"
+        >
+          Ir para o conteúdo
+        </a>
         <Provedores>{children}</Provedores>
       </body>
     </html>

@@ -14,14 +14,25 @@ export class EmailJaCadastradoError extends Error {
   }
 }
 
+/** Contas antigas podem ter maiúsculas no e-mail; as novas são sempre gravadas em minúsculas. */
+export async function buscarUsuarioPorEmail(email: string) {
+  const normalizado = email.trim().toLowerCase();
+  const exato = await prisma.usuario.findUnique({ where: { email: normalizado } });
+  if (exato) return exato;
+
+  const parecidos = await prisma.usuario.findMany({
+    where: { email: { equals: normalizado, mode: "insensitive" } },
+  });
+  // A busca sem diferenciar maiúsculas trata "_" como curinga: confirma a igualdade aqui.
+  return parecidos.find((u) => u.email.toLowerCase() === normalizado) ?? null;
+}
+
 export async function registrarUsuario(
   data: RegistrarUsuarioInput,
   ip?: string,
   userAgent?: string,
 ) {
-  const existente = await prisma.usuario.findUnique({
-    where: { email: data.email },
-  });
+  const existente = await buscarUsuarioPorEmail(data.email);
   if (existente) throw new EmailJaCadastradoError();
 
   const senhaHash = await bcrypt.hash(data.senha, SALT_ROUNDS);
@@ -44,27 +55,16 @@ export async function registrarUsuario(
         });
       }
 
-      if (data.role === "INSTITUICAO") {
-        const instituicao = await tx.instituicao.create({
-          data: data.instituicao,
-        });
-        return tx.usuario.create({
-          data: {
-            nome: data.nome,
-            email: data.email,
-            senhaHash,
-            role: "INSTITUICAO",
-            instituicaoId: instituicao.id,
-          },
-        });
-      }
-
+      const instituicao = await tx.instituicao.create({
+        data: data.instituicao,
+      });
       return tx.usuario.create({
         data: {
           nome: data.nome,
           email: data.email,
           senhaHash,
-          role: "ADMIN",
+          role: "INSTITUICAO",
+          instituicaoId: instituicao.id,
         },
       });
     })) as Awaited<ReturnType<typeof prisma.usuario.create>>;
@@ -76,8 +76,7 @@ export async function registrarUsuario(
     // deixar vazar como erro interno genérico.
     if (
       erro instanceof Prisma.PrismaClientKnownRequestError &&
-      erro.code === "P2002" &&
-      (erro.meta?.target as string[] | undefined)?.includes("email")
+      erro.code === "P2002"
     ) {
       throw new EmailJaCadastradoError();
     }

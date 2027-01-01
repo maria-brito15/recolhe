@@ -11,7 +11,7 @@ export function Tabela({ children }: { children: ReactNode }) {
 export function TabelaCabecalho({ colunas }: { colunas: string[] }) {
   return (
     <thead>
-      <tr className="bg-creme-alto-2 text-left text-xs uppercase tracking-wide text-grafite-suave/80">
+      <tr className="bg-papel-3 text-left text-xs uppercase tracking-wide text-tinta-suave">
         {colunas.map((c) => (
           <th key={c} className="px-4 py-3 font-medium whitespace-nowrap">
             {c}
@@ -27,7 +27,7 @@ export function TabelaLinha({ children, aoClicar }: { children: ReactNode; aoCli
     <tr
       onClick={aoClicar}
       className={`border-t border-linha ${
-        aoClicar ? "cursor-pointer hover:bg-creme-alto-2 transition-colors" : ""
+        aoClicar ? "cursor-pointer hover:bg-papel-3 transition-colors" : ""
       }`}
     >
       {children}

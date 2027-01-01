@@ -2,6 +2,7 @@
 
 import { useFetch } from "./useFetch";
 import { useMutation } from "./useMutation";
+import { montarQuery } from "../query-string";
 import type {
   CriarMatchBody,
   CriarMatchResponse,
@@ -10,21 +11,12 @@ import type {
   MetricsResponse,
   ListaMatchesResponse,
   FiltrosMatches,
+  RotaResponse,
 } from "@/types/api";
 
-function montarQuery(filtros: FiltrosMatches): string {
-  const params = new URLSearchParams();
-  Object.entries(filtros).forEach(([chave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== "") {
-      params.set(chave, String(valor));
-    }
-  });
-  return params.toString();
-}
-
-export function useListarMatches(filtros: FiltrosMatches = {}) {
+export function useListarMatches(filtros: FiltrosMatches | null = {}) {
   const query = montarQuery({ page: 1, size: 12, ...filtros });
-  return useFetch<ListaMatchesResponse>(`/api/match?${query}`);
+  return useFetch<ListaMatchesResponse>(filtros ? `/api/match?${query}` : null);
 }
 
 export function useGerarMatches() {
@@ -43,4 +35,8 @@ export function useAtualizarStatusMatch() {
 
 export function useMetrics() {
   return useFetch<MetricsResponse>("/api/metrics");
+}
+
+export function useRotaColeta(instituicaoId: string | null) {
+  return useFetch<RotaResponse>(instituicaoId ? `/api/instituicoes/${instituicaoId}/rota` : null);
 }

@@ -104,7 +104,7 @@ export function FormularioCriarUsuarioAdmin({ aoCriar }: { aoCriar: () => void }
 
       {role !== "ADMIN" && (
         <>
-          <div className="h-px bg-creme-alto-2 my-1" />
+          <div className="h-px bg-papel-3 my-1" />
           <Entrada
             rotulo={role === "ESTABELECIMENTO" ? "Nome do estabelecimento" : "Nome da instituição"}
             id="nomeOrg"
@@ -156,7 +156,7 @@ export function FormularioCriarUsuarioAdmin({ aoCriar }: { aoCriar: () => void }
       )}
 
       {erro && (
-        <p className="text-sm text-vermelho bg-vermelho/10 border border-vermelho/30 rounded-lg px-3 py-2">
+        <p className="text-sm text-erro bg-erro/10 border border-erro/30 rounded-lg px-3 py-2">
           {erro}
         </p>
       )}

@@ -25,6 +25,7 @@ function Icone({ nome }: { nome: string }) {
     strokeWidth: 1.6,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
+    "aria-hidden": true,
   };
   switch (nome) {
     case "grade":
@@ -98,17 +99,20 @@ export function SidebarAdmin() {
   const pathname = usePathname();
 
   return (
-    <aside className="w-64 shrink-0 border-r border-linha bg-creme-alto/40 min-h-screen flex flex-col">
-      <div className="px-5 py-5 border-b border-linha">
-        <Link href="/">
-          <Logo className="text-lg" />
+    <aside className="border-b-2 border-tinta lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:border-r-2 lg:border-b-0">
+      <div className="flex items-center justify-between gap-4 px-4 py-4 lg:flex-col lg:items-start lg:px-5">
+        <Link href="/" aria-label="ReColhe, página inicial">
+          <Logo className="text-xl" />
         </Link>
-        <span className="mt-1 block text-xs uppercase tracking-widest text-ambar-alta">
-          Administração
-        </span>
+        <Link href="/dashboard" className="py-2 text-sm font-semibold underline underline-offset-4">
+          Voltar ao painel
+        </Link>
       </div>
 
-      <nav className="flex-1 px-3 py-4 flex flex-col gap-0.5">
+      <nav
+        aria-label="Administração"
+        className="flex gap-1 overflow-x-auto px-3 pb-3 lg:flex-1 lg:flex-col lg:overflow-y-auto"
+      >
         {ITENS.map((item) => {
           const ativo =
             item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
@@ -116,11 +120,8 @@ export function SidebarAdmin() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm transition-colors ${
-                ativo
-                  ? "bg-lima/12 text-lima-alta"
-                  : "text-grafite-suave hover:text-grafite hover:bg-creme-alto-2"
-              }`}
+              aria-current={ativo ? "page" : undefined}
+              className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-full px-4 text-sm font-medium whitespace-nowrap hover:bg-papel-3 aria-[current=page]:bg-manteiga"
             >
               <Icone nome={item.icone} />
               {item.texto}
@@ -128,12 +129,6 @@ export function SidebarAdmin() {
           );
         })}
       </nav>
-
-      <div className="px-5 py-4 border-t border-linha">
-        <Link href="/dashboard" className="text-xs text-grafite-suave hover:text-lima-alta">
-          ← Voltar ao painel comum
-        </Link>
-      </div>
     </aside>
   );
 }

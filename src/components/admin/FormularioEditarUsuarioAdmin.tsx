@@ -65,7 +65,7 @@ export function FormularioEditarUsuarioAdmin({
       />
 
       {erro && (
-        <p className="text-sm text-vermelho bg-vermelho/10 border border-vermelho/30 rounded-lg px-3 py-2">
+        <p className="text-sm text-erro bg-erro/10 border border-erro/30 rounded-lg px-3 py-2">
           {erro}
         </p>
       )}

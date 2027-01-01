@@ -1,64 +1,43 @@
 import Link from "next/link";
+import { BotaoLink } from "@/components/ui/Botao";
+import { BarraInferior, LinksTopo } from "./LinksNav";
 import { Logo } from "./Logo";
-import { Botao } from "@/components/ui/Botao";
 import { MenuConta } from "./MenuConta";
+import { itensDe, type UsuarioNav } from "./navegacao";
 
-interface CabecalhoProps {
-  usuario?: { name?: string | null; role?: string } | null;
-}
-
-const LINKS_PUBLICOS = [
-  { href: "/excedentes", texto: "Excedentes" },
+const LINKS_VISITANTE = [
+  { href: "/#como-funciona", texto: "Como funciona" },
   { href: "/sobre", texto: "Sobre" },
 ];
 
-export function Cabecalho({ usuario }: CabecalhoProps) {
+export function Cabecalho({ usuario }: { usuario?: UsuarioNav | null }) {
+  const itens = usuario ? itensDe(usuario.role) : LINKS_VISITANTE;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-linha bg-creme/85 backdrop-blur-md">
-      <div className="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between gap-6">
-        <Link href="/" className="shrink-0">
-          <Logo className="text-xl" />
-        </Link>
+    <>
+      <header className="sticky top-0 z-30 border-b-2 border-tinta bg-papel">
+        <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/" aria-label="ReColhe, página inicial" className="shrink-0 py-2">
+            <Logo className="text-2xl" />
+          </Link>
 
-        <nav className="hidden md:flex items-center gap-1 text-sm">
-          {LINKS_PUBLICOS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="px-3 py-2 rounded-md text-grafite-suave hover:text-grafite hover:bg-creme-alto-2 transition-colors"
-            >
-              {link.texto}
-            </Link>
-          ))}
-          {usuario?.role === "ADMIN" && (
-            <Link
-              href="/docs"
-              className="px-3 py-2 rounded-md text-grafite-suave hover:text-grafite hover:bg-creme-alto-2 transition-colors"
-            >
-              API
-            </Link>
-          )}
-        </nav>
+          <LinksTopo itens={itens} />
 
-        <div className="flex items-center gap-2">
           {usuario ? (
             <MenuConta usuario={usuario} />
           ) : (
-            <>
-              <Link href="/login" className="hidden sm:block">
-                <Botao variante="fantasma" tamanho="sm">
-                  Entrar
-                </Botao>
-              </Link>
-              <Link href="/registro">
-                <Botao variante="primario" tamanho="sm">
-                  Cadastrar excedente
-                </Botao>
-              </Link>
-            </>
+            <div className="flex items-center gap-1">
+              <BotaoLink href="/login" variante="fantasma" tamanho="sm">
+                Entrar
+              </BotaoLink>
+              <BotaoLink href="/registro" tamanho="sm">
+                Criar conta
+              </BotaoLink>
+            </div>
           )}
         </div>
-      </div>
-    </header>
+      </header>
+      {usuario && <BarraInferior itens={itens} />}
+    </>
   );
 }

@@ -5,7 +5,6 @@
 // no mesmo espírito de lib/webhooks.ts (que só cuida de HTTP + assinatura).
 import { Resend } from "resend";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
 const FROM = process.env.EMAIL_FROM || "ReColhe <nao-responder@recolhe.com>";
 
 export interface ConteudoEmail {
@@ -23,21 +22,26 @@ export interface ResultadoEnvioEmail {
 export async function enviarEmail(
   conteudo: ConteudoEmail,
 ): Promise<ResultadoEnvioEmail> {
-  if (!process.env.RESEND_API_KEY) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
     const mensagem = "RESEND_API_KEY não configurada. E-mail não enviado.";
     console.warn(`[email] ${mensagem}`);
     return { sucesso: false, erro: mensagem };
   }
 
   try {
-    await resend.emails.send({
+    // A API do Resend devolve a falha em `error`, sem lançar exceção.
+    const { error } = await new Resend(apiKey).emails.send({
       from: FROM,
       to: conteudo.destinatarioEmail,
       subject: conteudo.assunto,
       html: conteudo.html,
       text: conteudo.texto,
     });
-    console.log(`[email] E-mail enviado para ${conteudo.destinatarioEmail}`);
+    if (error) {
+      console.error("[email] Envio recusado:", error.message);
+      return { sucesso: false, erro: error.message };
+    }
     return { sucesso: true };
   } catch (erro) {
     const mensagem =

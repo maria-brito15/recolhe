@@ -64,17 +64,17 @@ export default function AdminWebhooksPage() {
         acao={<Botao onClick={() => setModalCriar(true)}>+ Novo webhook</Botao>}
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         {segredoNovo && (
-          <div className="rounded-xl border border-ambar/40 bg-ambar/10 p-4">
-            <p className="text-sm text-ambar-alta font-medium mb-1">
+          <div className="rounded-xl border border-manteiga/40 bg-manteiga/10 p-4">
+            <p className="text-sm text-mostarda font-medium mb-1">
               Segredo do webhook &ldquo;{segredoNovo.nome}&rdquo; — copie agora
             </p>
-            <p className="text-xs text-grafite-suave mb-2">
+            <p className="text-xs text-tinta-suave mb-2">
               Por segurança, ele não será mostrado novamente. Use-o para validar a assinatura das entregas.
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 text-xs font-mono bg-creme px-3 py-2 rounded-lg overflow-x-auto text-grafite">
+              <code className="flex-1 text-xs font-mono bg-papel px-3 py-2 rounded-lg overflow-x-auto text-tinta">
                 {segredoNovo.segredo}
               </code>
               <Botao
@@ -95,8 +95,8 @@ export default function AdminWebhooksPage() {
           <div
             className={`rounded-xl border p-4 text-sm ${
               resultadoTeste.ok
-                ? "border-lima/40 bg-lima/10 text-lima-alta"
-                : "border-vermelho/40 bg-vermelho/10 text-vermelho"
+                ? "border-folha/40 bg-folha/10 text-tomate"
+                : "border-erro/40 bg-erro/10 text-erro"
             }`}
           >
             Teste de &ldquo;{resultadoTeste.nome}&rdquo;: {resultadoTeste.mensagem}
@@ -124,40 +124,40 @@ export default function AdminWebhooksPage() {
             <tbody>
               {data.webhooks.map((wh) => (
                 <TabelaLinha key={wh.id}>
-                  <TabelaCelula className="font-medium text-grafite">{wh.nome}</TabelaCelula>
-                  <TabelaCelula className="text-xs font-mono text-grafite-suave max-w-[220px] truncate">
+                  <TabelaCelula className="font-medium text-tinta">{wh.nome}</TabelaCelula>
+                  <TabelaCelula className="text-xs font-mono text-tinta-suave max-w-[220px] truncate">
                     {wh.url}
                   </TabelaCelula>
-                  <TabelaCelula className="text-xs text-grafite-suave">{wh.eventos.length} eventos</TabelaCelula>
+                  <TabelaCelula className="text-xs text-tinta-suave">{wh.eventos.length} eventos</TabelaCelula>
                   <TabelaCelula>
-                    <Selo tom={wh.ativo ? "lima" : "neutro"} ponto={wh.ativo}>
+                    <Selo tom={wh.ativo ? "folha" : "neutro"}>
                       {wh.ativo ? "Ativo" : "Inativo"}
                     </Selo>
                   </TabelaCelula>
-                  <TabelaCelula className="tipo-num text-xs text-grafite-suave/80">
+                  <TabelaCelula className="tipo-num text-xs text-tinta-suave">
                     {formatarData(wh.criadoEm)}
                   </TabelaCelula>
                   <TabelaCelula>
                     <div className="flex items-center gap-3 justify-end whitespace-nowrap">
-                      <Link href={`/admin/webhooks/${wh.id}`} className="text-xs text-lima-alta hover:underline">
+                      <Link href={`/admin/webhooks/${wh.id}`} className="text-xs text-tomate hover:underline">
                         Entregas
                       </Link>
                       <button
                         onClick={() => testarWebhook(wh)}
                         disabled={testando}
-                        className="text-xs text-grafite-suave hover:text-grafite disabled:opacity-50"
+                        className="text-xs text-tinta-suave hover:text-tinta disabled:opacity-50"
                       >
                         Testar
                       </button>
                       <button
                         onClick={() => setEditando(wh)}
-                        className="text-xs text-grafite-suave hover:text-grafite"
+                        className="text-xs text-tinta-suave hover:text-tinta"
                       >
                         Editar
                       </button>
                       <button
                         onClick={() => setExcluindo(wh)}
-                        className="text-xs text-vermelho hover:underline"
+                        className="text-xs text-erro hover:underline"
                       >
                         Excluir
                       </button>
@@ -193,8 +193,8 @@ export default function AdminWebhooksPage() {
       </Modal>
 
       <Modal aberto={!!excluindo} aoFechar={() => setExcluindo(null)} titulo="Excluir webhook">
-        <p className="text-sm text-grafite-suave">
-          Tem certeza que deseja excluir <strong className="text-grafite">{excluindo?.nome}</strong>? As entregas
+        <p className="text-sm text-tinta-suave">
+          Tem certeza que deseja excluir <strong className="text-tinta">{excluindo?.nome}</strong>? As entregas
           futuras deste webhook serão interrompidas.
         </p>
         <div className="flex gap-3 mt-5">

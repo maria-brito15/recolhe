@@ -81,8 +81,8 @@ function fallbackHeuristico(ctx: ContextoPrevisao): ResultadoPrevisao {
     confianca: "baixa",
     explicacao:
       kg > 0
-        ? `Estimativa simplificada: estoque (${ctx.estoqueAtualKg}kg) menos a média histórica de vendas. IA indisponível no momento.`
-        : "Sem excedente previsto pela estimativa simplificada (IA indisponível no momento).",
+        ? `Conta simples: o estoque de ${ctx.estoqueAtualKg.toLocaleString("pt-BR")} kg menos a média das vendas informadas.`
+        : "O estoque de hoje não passa da média das vendas informadas.",
     fonte: "heuristica",
   };
 }

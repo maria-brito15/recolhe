@@ -2,7 +2,9 @@
 
 [Português](README.md) · **English**
 
-**Before it becomes waste, it becomes food on someone's table.** ReColhe connects surplus from street markets, shops and producers with nearby NGOs, food banks and community kitchens, and measures the environmental and social impact of each donation. Academic project. The interface is in Portuguese.
+**Before it becomes waste, it becomes food on someone's table.** ReColhe connects surplus from street markets, shops and producers with nearby NGOs, food banks and community kitchens, and measures the environmental and social impact of each donation. The interface is in Portuguese.
+
+ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 2026), and later became a personal project, developed solely by me.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -11,6 +13,8 @@
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
+
+![ReColhe home page, with the forecast and route screens on a phone](docs/telas.webp)
 
 ## Contents
 
@@ -30,7 +34,9 @@
 - Invitations to nearby institutions, queued and with a confirmation deadline
 - Surplus forecasting with AI
 - Impact report in PDF or CSV: CO₂, virtual water, farmland and meals
-- Maps with real routes
+- Pickup route on a map, with ordered stops and a Google Maps link
+- Location picked on the map or from the device
+- Mobile-first interface
 - Email notifications, with preferences by event type
 - Admin panel with users, logs, errors, performance and webhooks
 
@@ -47,6 +53,7 @@
 | AI | Google Gemini |
 | Maps and routes | Leaflet, OpenStreetMap and OpenRouteService |
 | Email | Resend |
+| Tests | Vitest, against a real PostgreSQL |
 | Hosting | Vercel, with scheduled jobs |
 
 ## How it works
@@ -57,7 +64,30 @@
 4. Each invitation is valid for 2 hours. If it expires or is cancelled, the next in line is called.
 5. After pickup, the system calculates the impact of the donation.
 
-The queue order uses a draw weighted by proximity (Efraimidis-Spirakis algorithm). Those nearby have a better chance, but the same institution isn't always first.
+### The queue: Efraimidis-Spirakis algorithm
+
+If the queue were ordered by distance alone, the institution closest to a market would always get the first invitation. With a plain draw, one 9 km away would have the same chance as one around the corner. The Efraimidis-Spirakis algorithm sits in between: it is a **weighted draw without replacement**, done in a single pass.
+
+For each institution within the radius and with enough capacity:
+
+1. **Weight.** The closer, the higher: `weight = 1 / (distance in km + 0.5)`. The 0.5 avoids division by zero and keeps someone a few metres away from taking nearly all the chance.
+2. **Random number.** Draw `u`, between 0 and 1.
+3. **Key.** Compute `key = u^(1 / weight)`. Since `u` is below 1, a small weight gives a large exponent and pushes the key towards zero.
+4. **Order.** The queue is the list of keys, from highest to lowest.
+
+The property that makes this useful: an institution's chance of coming first is exactly its weight divided by the sum of the weights. The same holds for second place among those remaining, and so on.
+
+| Institution | Distance | Weight | Chance of being first | Drawn `u` | Key | Position |
+|---|---|---|---|---|---|---|
+| A | 1 km | 0.667 | 62% | 0.40 | 0.40^1.5 = 0.25 | 3rd |
+| B | 3 km | 0.286 | 27% | 0.85 | 0.85^3.5 = 0.57 | 1st |
+| C | 8 km | 0.118 | 11% | 0.90 | 0.90^8.5 = 0.41 | 2nd |
+
+B came out ahead in this draw, but over many draws A would be first in about 62% of them.
+
+The cost is that of sorting the list, `O(n log n)`, with no need to recompute probabilities for each position. The draw uses straight-line distance; road distance, when available, is computed afterwards for the first five and does not change the order. The code is in [`src/lib/matching.ts`](src/lib/matching.ts).
+
+Reference: P. S. Efraimidis and P. G. Spirakis, *Weighted random sampling with a reservoir*, Information Processing Letters, 2006.
 
 ## Getting started
 
@@ -66,14 +96,33 @@ git clone https://github.com/maria-brito15/recolhe.git
 cd recolhe
 ```
 
-You need Node.js 20.9+ and PostgreSQL.
+You need Node.js 22+ and PostgreSQL.
 
 ```bash
 npm install
 cp .env.example .env
-npm run prisma:migrate
+npm run prisma:deploy
 npm run db:seed          # optional: demo data
 npm run dev              # http://localhost:3000
+```
+
+The seed creates demo accounts with the password `recolhe123`: `feira@recolhe.com`, `mercado@recolhe.com` and `produtor@recolhe.com` donate; `ong@recolhe.com`, `banco@recolhe.com` and `cozinha@recolhe.com` receive; `admin@recolhe.com` is the administrator. It deletes existing surplus records and refuses to run in production.
+
+### With Docker
+
+```bash
+cp .env.example .env     # fill in NEXTAUTH_SECRET
+docker compose up --build
+docker compose run --rm migrate npm run db:seed   # optional
+```
+
+### Tests
+
+The tests wipe the database they use. As a safeguard, they only accept a local database whose name ends in `_test`.
+
+```bash
+docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
 ```
 
 ### Environment variables
@@ -82,7 +131,7 @@ npm run dev              # http://localhost:3000
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection |
 | `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Session secret and application address |
-| `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_APP_NAME` | Public address and displayed name |
+| `NEXT_PUBLIC_APP_URL` | Public address, used in the sharing image |
 | `MATCH_RAIO_KM_PADRAO` | Search radius, in km |
 | `GEMINI_API_KEY`, `GEMINI_MODEL` | AI, optional |
 | `OPENROUTESERVICE_API_KEY` | Real routes, optional |
@@ -99,6 +148,8 @@ Without the AI and route keys, the system uses its own calculations instead.
 | `npm run build` | Creates the production build |
 | `npm start` | Starts the production build |
 | `npm run lint` | Runs ESLint |
+| `npm run typecheck` | Checks types |
+| `npm test` | Runs the tests |
 | `npm run prisma:deploy` | Applies migrations in production |
 | `npm run prisma:studio` | Opens Prisma Studio |
 

@@ -15,9 +15,12 @@ export interface ParadaRota {
   quantidadeKg: number;
   latitude: number;
   longitude: number;
+  /** Não cabe na viagem junto com as demais: precisa de outra ida. */
+  foraDaCapacidade?: boolean;
 }
 
 export interface RotaColetaResponse {
+  partida: { nome: string; latitude: number; longitude: number };
   paradas: ParadaRota[];
   distanciaTotalKm: number;
   duracaoTotalMin: number;
@@ -37,8 +40,15 @@ export async function calcularRotaColeta(
     include: { excedente: { include: { estabelecimento: true } } },
   });
 
+  const partida = {
+    nome: instituicao.nome,
+    latitude: instituicao.latitude,
+    longitude: instituicao.longitude,
+  };
+
   if (matches.length === 0) {
     return {
+      partida,
       paradas: [],
       distanciaTotalKm: 0,
       duracaoTotalMin: 0,
@@ -79,8 +89,14 @@ export async function calcularRotaColeta(
       )
       .filter((p): p is ParadaRota => Boolean(p));
 
+    const naRota = new Set(paradasOrdenadas.map((p) => p.matchId));
+    const excedentes = paradasBrutas
+      .filter((p) => !naRota.has(p.matchId))
+      .map((p) => ({ ...p, foraDaCapacidade: true }));
+
     return {
-      paradas: paradasOrdenadas,
+      partida,
+      paradas: [...paradasOrdenadas, ...excedentes],
       distanciaTotalKm: resultado.distanciaTotalKm,
       duracaoTotalMin: resultado.duracaoTotalMin,
       metodo: "otimizada",
@@ -92,12 +108,12 @@ export async function calcularRotaColeta(
         erro,
       );
     }
-    return fallbackNearestNeighbor(instituicao, paradasBrutas);
+    return fallbackNearestNeighbor(partida, paradasBrutas);
   }
 }
 
 function fallbackNearestNeighbor(
-  instituicao: { latitude: number; longitude: number },
+  instituicao: RotaColetaResponse["partida"],
   paradas: ParadaRota[],
 ): RotaColetaResponse {
   const restantes = [...paradas];
@@ -139,6 +155,7 @@ function fallbackNearestNeighbor(
   );
 
   return {
+    partida: instituicao,
     paradas: ordenadas,
     distanciaTotalKm: Number(distanciaTotalKm.toFixed(2)),
 

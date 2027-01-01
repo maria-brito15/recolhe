@@ -22,19 +22,15 @@ export async function calcularMetricas(): Promise<MetricasImpacto> {
     let totalKgRecuperados = 0;
     let totalAguaVirtualLitro = 0;
     let totalAreaAgricolaM2 = 0;
-    let totalCo2EvitadoRegistrado = 0;
+    let totalCo2EvitadoKg = 0;
 
     for (const match of matchesConcluidos) {
       totalKgRecuperados += match.excedente?.quantidadeKg ?? 0;
       totalAguaVirtualLitro += match.aguaVirtualLitro ?? 0;
       totalAreaAgricolaM2 += match.areaAgricolaM2 ?? 0;
-      totalCo2EvitadoRegistrado += match.co2EvitadoKg ?? 0;
+      totalCo2EvitadoKg +=
+        match.co2EvitadoKg ?? estimarCo2EvitadoKg(match.excedente?.quantidadeKg ?? 0);
     }
-
-    const totalCo2EvitadoKg =
-      totalCo2EvitadoRegistrado > 0
-        ? totalCo2EvitadoRegistrado
-        : estimarCo2EvitadoKg(totalKgRecuperados);
 
     return {
       totalKgRecuperados,

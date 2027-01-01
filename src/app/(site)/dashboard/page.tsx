@@ -2,217 +2,230 @@
 
 import { useState } from "react";
 import { useSession } from "next-auth/react";
-import Link from "next/link";
-import { useListarExcedentes } from "@/lib/hooks/useExcedentes";
-import { useListarMatches } from "@/lib/hooks/useMatch";
-import { useMetrics } from "@/lib/hooks/useMatch";
-import { Cartao } from "@/components/ui/Cartao";
-import { Botao } from "@/components/ui/Botao";
-import { SeloStatusExcedente, SeloStatusMatch } from "@/components/ui/Selo";
-import { EstadoVazio } from "@/components/ui/EstadoVazio";
 import { Estatistica } from "@/components/dashboard/Estatistica";
+import { CartaoConvite } from "@/components/excedentes/CartaoConvite";
+import { CartaoExcedente } from "@/components/excedentes/CartaoExcedente";
 import { FormularioNovoExcedente } from "@/components/forms/FormularioNovoExcedente";
-import { GradeEsqueletos } from "@/components/ui/Esqueleto";
+import { Aviso } from "@/components/ui/Aviso";
+import { Botao, BotaoLink } from "@/components/ui/Botao";
+import { GradeEsqueletos, Linhas } from "@/components/ui/Esqueleto";
+import { EstadoVazio } from "@/components/ui/EstadoVazio";
+import { Modal } from "@/components/ui/Modal";
+import { Pagina } from "@/components/ui/Pagina";
+import { PrecisaEntrar } from "@/components/ui/PrecisaEntrar";
+import { useListarExcedentes } from "@/lib/hooks/useExcedentes";
+import { useListarMatches, useMetrics } from "@/lib/hooks/useMatch";
+import type { FiltrosMatches } from "@/types/api";
 
 export default function DashboardPage() {
   const { data: session, status } = useSession();
-  const [mostrarForm, setMostrarForm] = useState(false);
   const usuario = session?.user;
 
-  const ehEstabelecimento = usuario?.role === "ESTABELECIMENTO";
-  const ehInstituicao = usuario?.role === "INSTITUICAO";
-
-  const { data: metricsData } = useMetrics();
-
-  const { data: excedentesData, carregando: carregandoExcedentes, executar: recarregarExcedentes } =
-    useListarExcedentes(
-      ehEstabelecimento && usuario?.estabelecimentoId
-        ? { estabelecimentoId: usuario.estabelecimentoId, size: 6, ordenarPor: "criadoEm", ordem: "desc" }
-        : { size: 0 },
-    );
-
-  const { data: matchesData, carregando: carregandoMatches } = useListarMatches(
-    usuario ? { size: 8, ordenarPor: "criadoEm", ordem: "desc" } : { size: 0 },
-  );
-
-  if (status === "loading") {
+  if (status === "unauthenticated") {
+    return <PrecisaEntrar titulo="Painel" texto="Seus excedentes e convites ficam aqui." />;
+  }
+  if (!usuario) {
     return (
-      <div className="mx-auto max-w-6xl px-6 py-12 w-full">
+      <div className="mx-auto w-full max-w-6xl px-4 py-12 sm:px-6">
         <GradeEsqueletos quantidade={3} />
       </div>
     );
   }
 
-  if (!usuario) {
-    return (
-      <div className="mx-auto max-w-md px-6 py-24 w-full text-center">
-        <EstadoVazio
-          titulo="Você precisa entrar"
-          texto="Faça login para acessar seu painel de excedentes e doações."
-          acao={
-            <Link href="/login">
-              <Botao className="mt-2">Entrar</Botao>
-            </Link>
-          }
-        />
-      </div>
-    );
-  }
+  const nome = usuario.name?.split(" ")[0] ?? "por aí";
+  return (
+    <>
+      {usuario.instituicaoId ? (
+        <PainelInstituicao nome={nome} />
+      ) : usuario.estabelecimentoId ? (
+        <PainelDoador nome={nome} estabelecimentoId={usuario.estabelecimentoId} />
+      ) : (
+        <Pagina
+          titulo={`Olá, ${nome}`}
+          acao={<BotaoLink href="/admin">Abrir administração</BotaoLink>}
+        >
+          <ListaConvites titulo="Últimos convites da rede" filtros={{ size: 8 }} vazio="Nenhum convite ainda." />
+        </Pagina>
+      )}
+      <Impacto />
+    </>
+  );
+}
+
+function PainelDoador({ nome, estabelecimentoId }: { nome: string; estabelecimentoId: string }) {
+  const [publicando, setPublicando] = useState(false);
+  const [convites, setConvites] = useState<number | null>(null);
+  const { data, carregando, erro, executar } = useListarExcedentes({
+    estabelecimentoId,
+    size: 6,
+    ordenarPor: "criadoEm",
+    ordem: "desc",
+  });
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-12 w-full flex-1">
-      <div className="flex items-end justify-between gap-4 flex-wrap mb-10">
-        <div>
-          <span className="text-xs uppercase tracking-widest text-lima-alta">
-            {ehEstabelecimento ? "Painel do estabelecimento" : ehInstituicao ? "Painel da instituição" : "Painel"}
-          </span>
-          <h1 className="mt-2 font-display text-3xl sm:text-4xl tracking-tight">
-            Olá, {usuario.name?.split(" ")[0] ?? "por aí"}
-          </h1>
-        </div>
-        {ehEstabelecimento && usuario.estabelecimentoId && !mostrarForm && (
-          <Botao onClick={() => setMostrarForm(true)}>+ Novo excedente</Botao>
-        )}
-      </div>
-
-      {mostrarForm && usuario.estabelecimentoId && (
-        <Cartao className="p-6 mb-10 anim-subir">
-          <h2 className="font-display text-xl mb-4">Publicar novo excedente</h2>
-          <FormularioNovoExcedente
-            estabelecimentoId={usuario.estabelecimentoId}
-            aoCriar={() => {
-              setMostrarForm(false);
-              recarregarExcedentes();
-            }}
-            aoCancelar={() => setMostrarForm(false)}
-          />
-        </Cartao>
-      )}
-
-      {/* Métricas globais da rede */}
-      {metricsData && (
-        <div className="mb-12 grid grid-cols-2 sm:grid-cols-4 gap-6 p-6 rounded-2xl border border-linha bg-creme-alto">
-          <Estatistica
-            valor={metricsData.metrics.totalKgRecuperados.toLocaleString("pt-BR")}
-            sufixo="kg"
-            rotulo="Recuperados na rede"
-            tom="lima"
-          />
-          <Estatistica
-            valor={metricsData.metrics.totalPessoasBeneficiadas.toLocaleString("pt-BR")}
-            rotulo="Refeições possíveis"
-          />
-          <Estatistica
-            valor={metricsData.metrics.totalCo2EvitadoKg.toLocaleString("pt-BR")}
-            sufixo="kg"
-            rotulo="CO₂ evitado"
-            tom="ambar"
-          />
-          <Estatistica
-            valor={metricsData.metrics.totalMatchesConcluidos.toLocaleString("pt-BR")}
-            rotulo="Doações concluídas"
-          />
+    <Pagina
+      titulo={`Olá, ${nome}. Sobrou algo hoje?`}
+      acao={
+        <Botao tamanho="lg" onClick={() => setPublicando(true)}>
+          Publicar excedente
+        </Botao>
+      }
+    >
+      {convites !== null && (
+        <div className="mb-6">
+          <Aviso tom={convites > 0 ? "sucesso" : "info"}>
+            {convites > 0
+              ? `Publicado. ${convites === 1 ? "1 instituição entrou" : `${convites} instituições entraram`} na lista de convites.`
+              : "Publicado, mas não há instituição por perto com espaço para esta quantidade. Abra o excedente para convidar de novo mais tarde."}
+          </Aviso>
         </div>
       )}
 
-      <div className="grid lg:grid-cols-2 gap-10">
-        {/* Meus excedentes (estabelecimento) */}
-        {ehEstabelecimento && (
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-xl">Meus excedentes recentes</h2>
-              <Link href="/excedentes" className="text-xs text-lima-alta hover:underline">
-                Ver todos
-              </Link>
-            </div>
+      <h2 className="mb-4 font-display text-2xl font-bold">Seus últimos excedentes</h2>
+      {carregando && <GradeEsqueletos quantidade={3} />}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {data && data.excedentes.length === 0 && (
+        <EstadoVazio
+          titulo="Nada publicado ainda"
+          texto="Diga o que sobrou, quantos kg e até quando dá para buscar. Os convites saem na hora."
+        />
+      )}
+      {data && data.excedentes.length > 0 && (
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {data.excedentes.map((excedente) => (
+            <li key={excedente.id}>
+              <CartaoExcedente excedente={excedente} />
+            </li>
+          ))}
+        </ul>
+      )}
 
-            {carregandoExcedentes && (
-              <div className="space-y-2">
-                {[1, 2, 3].map((i) => (
-                  <div key={i} className="h-14 bg-creme-alto-2 rounded-xl animate-pulse" />
-                ))}
-              </div>
-            )}
+      <Modal aberto={publicando} aoFechar={() => setPublicando(false)} titulo="Publicar excedente">
+        <FormularioNovoExcedente
+          estabelecimentoId={estabelecimentoId}
+          aoCriar={(total) => {
+            setPublicando(false);
+            setConvites(total);
+            void executar();
+          }}
+        />
+      </Modal>
+    </Pagina>
+  );
+}
 
-            {!carregandoExcedentes && (!excedentesData || excedentesData.excedentes.length === 0) && (
-              <EstadoVazio
-                titulo="Nenhum excedente publicado"
-                texto="Cadastre o que sobrou hoje e deixe instituições próximas encontrarem."
-              />
-            )}
+function PainelInstituicao({ nome }: { nome: string }) {
+  // Responder a um convite muda as três listas.
+  const [versao, setVersao] = useState(0);
+  const aoMudar = () => setVersao((v) => v + 1);
 
-            {!carregandoExcedentes && excedentesData && excedentesData.excedentes.length > 0 && (
-              <div className="space-y-2">
-                {excedentesData.excedentes.map((exc) => (
-                  <Link
-                    key={exc.id}
-                    href={`/excedentes/${exc.id}`}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-linha bg-creme-alto px-4 py-3.5 hover:border-lima/40 transition-colors"
-                  >
-                    <div>
-                      <p className="font-medium">{exc.tipoAlimento}</p>
-                      <p className="tipo-num text-xs text-grafite-suave">{exc.quantidadeKg} kg</p>
-                    </div>
-                    <SeloStatusExcedente status={exc.status} />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Matches / doações */}
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-display text-xl">
-              {ehInstituicao ? "Suas reservas" : "Doações em andamento"}
-            </h2>
-          </div>
-
-          {carregandoMatches && (
-            <div className="space-y-2">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 bg-creme-alto-2 rounded-xl animate-pulse" />
-              ))}
-            </div>
-          )}
-
-          {!carregandoMatches && (!matchesData || matchesData.matches.length === 0) && (
-            <EstadoVazio
-              titulo="Nada por aqui ainda"
-              texto={
-                ehInstituicao
-                  ? "Assim que houver excedentes próximos, eles aparecem aqui na fila."
-                  : "Gere matches nos seus excedentes para ver instituições interessadas."
-              }
-            />
-          )}
-
-          {!carregandoMatches && matchesData && matchesData.matches.length > 0 && (
-            <div className="space-y-2">
-              {matchesData.matches.map((match) => (
-                <Link
-                  key={match.id}
-                  href={`/excedentes/${match.excedenteId}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-linha bg-creme-alto px-4 py-3.5 hover:border-lima/40 transition-colors"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {match.excedente?.tipoAlimento ?? "Excedente"}
-                    </p>
-                    <p className="text-xs text-grafite-suave">
-                      {ehInstituicao
-                        ? match.excedente?.estabelecimento?.nome
-                        : match.instituicao?.nome}
-                    </p>
-                  </div>
-                  <SeloStatusMatch status={match.status} />
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
+  return (
+    <Pagina titulo={`Olá, ${nome}`}>
+      <div key={versao} className="grid items-start gap-10 lg:grid-cols-2">
+        <ListaConvites
+          titulo="Esperando a sua resposta"
+          filtros={{ status: "PENDENTE", size: 20, ordenarPor: "expiraEm", ordem: "asc" }}
+          vazio="Nenhum convite agora. Quando sobrar algo por perto, aparece aqui e no seu e-mail."
+          podeAgir
+          aoMudar={aoMudar}
+        />
+        <ListaConvites
+          titulo="Para buscar"
+          filtros={{ status: "CONFIRMADO", size: 20 }}
+          vazio="Nenhuma retirada marcada."
+          podeAgir
+          aoMudar={aoMudar}
+          acao={
+            <BotaoLink href="/rota" variante="secundario" tamanho="sm">
+              Ver rota
+            </BotaoLink>
+          }
+        />
+        <div className="lg:col-span-2">
+          <ListaConvites
+            titulo="Já buscados"
+            filtros={{ status: "CONCLUIDO", size: 5 }}
+            vazio="As coletas concluídas ficam registradas aqui."
+          />
+        </div>
       </div>
-    </div>
+    </Pagina>
+  );
+}
+
+function ListaConvites({
+  titulo,
+  filtros,
+  vazio,
+  podeAgir,
+  aoMudar,
+  acao,
+}: {
+  titulo: string;
+  filtros: FiltrosMatches;
+  vazio: string;
+  podeAgir?: boolean;
+  aoMudar?: () => void;
+  acao?: React.ReactNode;
+}) {
+  const { data, carregando, erro } = useListarMatches(filtros);
+  const temConvites = !!data && data.matches.length > 0;
+
+  return (
+    <section>
+      <div className="mb-4 flex min-h-10 flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-2xl font-bold">{titulo}</h2>
+        {temConvites && acao}
+      </div>
+      {carregando && <Linhas quantidade={2} />}
+      {erro && <Aviso tom="erro">{erro}</Aviso>}
+      {data && !temConvites && <p className="rounded-2xl bg-papel-2 p-5 text-tinta-suave">{vazio}</p>}
+      {temConvites && (
+        <ul className="space-y-3">
+          {data.matches.map((match) => (
+            <CartaoConvite key={match.id} match={match} titulo="alimento" podeAgir={podeAgir} aoMudar={aoMudar} />
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function Impacto() {
+  const metricas = useMetrics().data?.metrics;
+
+  return (
+    <section className="bg-papel-2">
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+        {metricas && (
+          <>
+            <h2 className="font-display text-2xl font-bold">A rede até agora</h2>
+            <dl className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
+              <Estatistica valor={metricas.totalKgRecuperados} sufixo="kg" rotulo="de alimento coletado" />
+              <Estatistica valor={metricas.totalPessoasBeneficiadas} rotulo="refeições possíveis" />
+              <Estatistica valor={metricas.totalCo2EvitadoKg} sufixo="kg" rotulo="de CO₂e evitado (estimativa)" />
+              <Estatistica valor={metricas.totalMatchesConcluidos} rotulo="coletas concluídas" />
+            </dl>
+          </>
+        )}
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          <h3 className="mr-2 font-semibold">Seu relatório de impacto</h3>
+          <a
+            href="/api/relatorios/ods?formato=pdf"
+            download
+            className="inline-flex min-h-11 items-center rounded-full border-2 border-tinta px-5 font-semibold hover:bg-tinta hover:text-papel"
+          >
+            Baixar PDF
+          </a>
+          <a
+            href="/api/relatorios/ods?formato=csv"
+            download
+            className="inline-flex min-h-11 items-center rounded-full border-2 border-tinta px-5 font-semibold hover:bg-tinta hover:text-papel"
+          >
+            Baixar CSV
+          </a>
+        </div>
+      </div>
+    </section>
   );
 }

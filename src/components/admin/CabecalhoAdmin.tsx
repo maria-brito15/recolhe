@@ -12,11 +12,11 @@ export function CabecalhoAdmin({
   acao?: ReactNode;
 }) {
   return (
-    <div className="flex items-start justify-between gap-4 flex-wrap px-8 pt-10 pb-6 border-b border-linha">
+    <div className="flex items-start justify-between gap-4 flex-wrap px-4 sm:px-8 pt-8 pb-6 border-b border-linha">
       <div>
-        <span className="text-xs uppercase tracking-widest text-ambar-alta">{eyebrow}</span>
-        <h1 className="mt-2 font-display text-3xl tracking-tight">{titulo}</h1>
-        {descricao && <p className="mt-2 text-grafite-suave max-w-xl">{descricao}</p>}
+        <p className="text-sm text-tinta-suave">{eyebrow}</p>
+        <h1 className="mt-1 cartaz text-4xl sm:text-5xl">{titulo}</h1>
+        {descricao && <p className="mt-2 text-tinta-suave max-w-xl">{descricao}</p>}
       </div>
       {acao}
     </div>

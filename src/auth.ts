@@ -1,9 +1,20 @@
 // auth.ts
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import { CredentialsSignin } from "next-auth";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/db";
+import { LimiteDeTentativas } from "@/lib/http/limite";
+import { buscarUsuarioPorEmail } from "./services/usuario.service";
 import { registrarLog } from "./services/log.service";
+
+class MuitasTentativasError extends CredentialsSignin {
+  code = "muitas_tentativas";
+}
+
+const limiteLogin = new LimiteDeTentativas(10, 15 * 60 * 1000);
+
+// Comparado quando o e-mail não existe, para a resposta levar o mesmo tempo nos dois casos.
+const HASH_INEXISTENTE = bcrypt.hashSync("conta-inexistente", 12);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -14,16 +25,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         senha: { label: "Senha", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const email = credentials?.email as string | undefined;
         const senha = credentials?.senha as string | undefined;
         if (!email || !senha) return null;
 
-        const usuario = await prisma.usuario.findUnique({ where: { email } });
-        if (!usuario) return null;
+        const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim();
+        const chave = `${email.trim().toLowerCase()}|${ip ?? "local"}`;
+        if (limiteLogin.excedido(chave)) throw new MuitasTentativasError();
 
-        const senhaValida = await bcrypt.compare(senha, usuario.senhaHash);
-        if (!senhaValida) return null;
+        const usuario = await buscarUsuarioPorEmail(email);
+        const senhaValida = await bcrypt.compare(
+          senha,
+          usuario?.senhaHash ?? HASH_INEXISTENTE,
+        );
+        if (!usuario || !senhaValida) {
+          limiteLogin.registrar(chave);
+          return null;
+        }
+        limiteLogin.limpar(chave);
 
         return {
           id: usuario.id,

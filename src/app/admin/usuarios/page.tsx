@@ -22,10 +22,10 @@ const OPCOES_ROLE = [
   { valor: "ADMIN", texto: "Administrador" },
 ];
 
-const TOM_ROLE: Record<string, "lima" | "ambar" | "ardosia"> = {
-  ESTABELECIMENTO: "lima",
-  INSTITUICAO: "ambar",
-  ADMIN: "ardosia",
+const TOM_ROLE: Record<string, "folha" | "manteiga" | "anil"> = {
+  ESTABELECIMENTO: "folha",
+  INSTITUICAO: "manteiga",
+  ADMIN: "anil",
 };
 
 function formatarData(data: string) {
@@ -61,7 +61,7 @@ export default function AdminUsuariosPage() {
         acao={<Botao onClick={() => setModalCriar(true)}>+ Novo usuário</Botao>}
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-2 gap-3 max-w-2xl">
           <Entrada
             rotulo="Buscar"
@@ -98,28 +98,28 @@ export default function AdminUsuariosPage() {
               <tbody>
                 {data.usuarios.map((usuario) => (
                   <TabelaLinha key={usuario.id}>
-                    <TabelaCelula className="font-medium text-grafite">{usuario.nome}</TabelaCelula>
-                    <TabelaCelula className="text-grafite-suave">{usuario.email}</TabelaCelula>
+                    <TabelaCelula className="font-medium text-tinta">{usuario.nome}</TabelaCelula>
+                    <TabelaCelula className="text-tinta-suave">{usuario.email}</TabelaCelula>
                     <TabelaCelula>
                       <Selo tom={TOM_ROLE[usuario.role] ?? "neutro"}>{usuario.role}</Selo>
                     </TabelaCelula>
-                    <TabelaCelula className="text-grafite-suave">
+                    <TabelaCelula className="text-tinta-suave">
                       {usuario.estabelecimento?.nome ?? usuario.instituicao?.nome ?? "—"}
                     </TabelaCelula>
-                    <TabelaCelula className="tipo-num text-xs text-grafite-suave/80">
+                    <TabelaCelula className="tipo-num text-xs text-tinta-suave">
                       {formatarData(usuario.criadoEm)}
                     </TabelaCelula>
                     <TabelaCelula>
                       <div className="flex items-center gap-2 justify-end">
                         <button
                           onClick={() => setUsuarioEditando(usuario)}
-                          className="text-xs text-lima-alta hover:underline"
+                          className="text-xs text-tomate hover:underline"
                         >
                           Editar
                         </button>
                         <button
                           onClick={() => setUsuarioExcluindo(usuario)}
-                          className="text-xs text-vermelho hover:underline"
+                          className="text-xs text-erro hover:underline"
                         >
                           Excluir
                         </button>
@@ -169,8 +169,8 @@ export default function AdminUsuariosPage() {
         aoFechar={() => setUsuarioExcluindo(null)}
         titulo="Excluir usuário"
       >
-        <p className="text-sm text-grafite-suave">
-          Tem certeza que deseja excluir <strong className="text-grafite">{usuarioExcluindo?.nome}</strong>?
+        <p className="text-sm text-tinta-suave">
+          Tem certeza que deseja excluir <strong className="text-tinta">{usuarioExcluindo?.nome}</strong>?
           Esta ação não pode ser desfeita.
         </p>
         <div className="flex gap-3 mt-5">

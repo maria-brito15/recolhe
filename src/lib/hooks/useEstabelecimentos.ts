@@ -33,7 +33,7 @@ export function useAtualizarEstabelecimento() {
     AtualizarEstabelecimentoResponse,
     AtualizarEstabelecimentoBody
   >({
-    method: "PUT",
+    method: "PATCH",
     invalidar: ["/api/estabelecimentos"],
   });
 }

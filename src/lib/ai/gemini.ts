@@ -34,10 +34,13 @@ export async function gerarJSON<T>(
 
   try {
     const resposta = await fetch(
-      `${GEMINI_BASE_URL}/${modelo}:generateContent?key=${apiKey}`,
+      `${GEMINI_BASE_URL}/${modelo}:generateContent`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         signal: controller.signal,
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],

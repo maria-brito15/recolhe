@@ -2,100 +2,61 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { mensagemDeErro } from "../erro-api";
 
-type Estado<T> = {
+interface Resultado<T> {
+  url: string;
   data: T | null;
-  carregando: boolean;
   erro: string | null;
-};
-
-const memoryCache = new Map<string, { data: unknown; expiraEm: number }>();
-const TTL_CLIENTE_MS = 30_000; 
-
-function getCached<T>(url: string): T | null {
-  const entrada = memoryCache.get(url);
-  if (!entrada) return null;
-  if (Date.now() > entrada.expiraEm) {
-    memoryCache.delete(url);
-    return null;
-  }
-  return entrada.data as T;
 }
 
-function setCached<T>(url: string, data: T): void {
-  memoryCache.set(url, { data, expiraEm: Date.now() + TTL_CLIENTE_MS });
-}
+/** Última resposta de cada URL: aparece na hora ao voltar para a tela, enquanto a nova é buscada. */
+const ultimas = new Map<string, unknown>();
 
 export function invalidarCacheCliente(prefixo: string): void {
-  for (const chave of memoryCache.keys()) {
-    if (chave.includes(prefixo)) memoryCache.delete(chave);
+  for (const chave of ultimas.keys()) {
+    if (chave.includes(prefixo)) ultimas.delete(chave);
   }
 }
 
-export function useFetch<T>(url: string | null, options?: RequestInit) {
-  const dadoInicial = url ? getCached<T>(url) : null;
-  const [estado, setEstado] = useState<Estado<T>>({
-    data: dadoInicial,
-    carregando: !!url && dadoInicial === null,
-    erro: null,
-  });
+export function useFetch<T>(url: string | null) {
+  const [resultado, setResultado] = useState<Resultado<T> | null>(null);
+  const pedidoAtual = useRef(0);
 
-  const executar = async (customUrl?: string): Promise<T | null> => {
-    const urlParaFetch = customUrl || url;
-    if (!urlParaFetch) return null;
-
-    setEstado({ data: null, carregando: true, erro: null });
-
-    try {
-      const res = await fetch(urlParaFetch, {
-        credentials: "include",
-        ...options,
-      });
-      if (!res.ok) throw new Error(`Erro ${res.status}`);
-      const data = (await res.json()) as T;
-      setCached(urlParaFetch, data);
-      setEstado({ data, carregando: false, erro: null });
-      return data;
-    } catch (err) {
-      const mensagem = err instanceof Error ? err.message : "Erro desconhecido";
-      setEstado({ data: null, carregando: false, erro: mensagem });
-      return null;
-    }
-  };
-
-  useEffect(() => {
-    let ativo = true;
+  const executar = useCallback(async (): Promise<void> => {
     if (!url) return;
+    const pedido = ++pedidoAtual.current;
 
-    const cached = getCached<T>(url);
-
-    if (cached !== null) {
-      setEstado({ data: cached, carregando: false, erro: null });
-
-      fetch(url, { credentials: "include", ...options })
-        .then((res) => {
-          if (!res.ok) throw new Error(`erro ${res.status}`);
-          return res.json() as Promise<T>;
-        })
-        .then((fresh) => {
-          setCached(url, fresh);
-          if (ativo && JSON.stringify(fresh) !== JSON.stringify(cached)) {
-            setEstado({ data: fresh, carregando: false, erro: null });
-          }
-        })
-        .catch(() => {
-          
-        });
-      return;
+    let novo: Resultado<T>;
+    try {
+      const res = await fetch(url, { credentials: "include" });
+      const corpo: unknown = await res.json();
+      novo = res.ok
+        ? { url, data: corpo as T, erro: null }
+        : { url, data: null, erro: mensagemDeErro(corpo) };
+    } catch {
+      novo = { url, data: null, erro: "Falha de conexão. Confira a internet e tente de novo." };
     }
 
-    executar();
-
-    return () => {
-      ativo = false;
-    };
+    // Uma resposta atrasada não pode sobrescrever a de um filtro mais novo.
+    if (pedido !== pedidoAtual.current) return;
+    if (novo.data !== null) ultimas.set(url, novo.data);
+    setResultado(novo);
   }, [url]);
 
-  return { ...estado, executar };
+  useEffect(() => {
+    void (async () => executar())();
+    return () => {
+      // É um contador, não um elemento: aqui queremos mesmo o valor mais recente.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      pedidoAtual.current++;
+    };
+  }, [executar]);
+
+  const atual = resultado?.url === url ? resultado : null;
+  const data = atual ? atual.data : url ? ((ultimas.get(url) as T | undefined) ?? null) : null;
+  const erro = atual?.erro ?? null;
+
+  return { data, erro, carregando: !!url && data === null && erro === null, executar };
 }

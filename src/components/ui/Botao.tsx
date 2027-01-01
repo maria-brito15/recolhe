@@ -1,68 +1,67 @@
-import { ButtonHTMLAttributes, ReactNode } from "react";
+import Link from "next/link";
+import { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 
-type Variante = "primario" | "secundario" | "fantasma" | "perigo";
+type Variante = "primario" | "destaque" | "secundario" | "fantasma" | "perigo";
 type Tamanho = "sm" | "md" | "lg";
 
-interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface Aparencia {
   variante?: Variante;
   tamanho?: Tamanho;
-  carregando?: boolean;
-  children: ReactNode;
+  className?: string;
 }
 
 const VARIANTES: Record<Variante, string> = {
-  primario:
-    "bg-lima text-creme hover:bg-lima-escura shadow-[0_1px_2px_rgba(70,103,27,0.25)]",
-  secundario:
-    "bg-transparent text-grafite border border-grafite-suave/40 hover:border-lima hover:text-lima-alta",
-  fantasma: "bg-transparent text-grafite-suave hover:text-grafite hover:bg-creme-alto-2",
-  perigo: "bg-vermelho text-creme hover:bg-vermelho/85",
+  primario: "bg-tinta text-papel hover:bg-tomate",
+  destaque: "bg-manteiga text-tinta hover:bg-papel",
+  secundario: "border-2 border-tinta text-tinta hover:bg-tinta hover:text-papel",
+  fantasma: "text-tinta underline-offset-4 hover:underline",
+  perigo: "bg-erro text-papel hover:bg-tinta",
 };
 
 const TAMANHOS: Record<Tamanho, string> = {
-  sm: "text-sm px-3 py-1.5 rounded-md",
-  md: "text-[0.95rem] px-4 py-2.5 rounded-lg",
-  lg: "text-base px-6 py-3.5 rounded-lg",
+  sm: "min-h-10 px-4 text-sm",
+  md: "min-h-12 px-5",
+  lg: "min-h-14 px-7 text-lg",
 };
 
+function classes({ variante = "primario", tamanho = "md", className = "" }: Aparencia) {
+  return `inline-flex items-center justify-center gap-2 rounded-full text-center font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTES[variante]} ${TAMANHOS[tamanho]} ${className}`;
+}
+
 export function Botao({
-  variante = "primario",
-  tamanho = "md",
+  variante,
+  tamanho,
+  className,
   carregando = false,
   disabled,
   children,
-  className = "",
   ...props
-}: BotaoProps) {
+}: ButtonHTMLAttributes<HTMLButtonElement> &
+  Aparencia & { carregando?: boolean; children: ReactNode }) {
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-150 ease-out disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] cursor-pointer ${VARIANTES[variante]} ${TAMANHOS[tamanho]} ${className}`}
+      className={classes({ variante, tamanho, className })}
       disabled={disabled || carregando}
+      aria-busy={carregando || undefined}
       {...props}
     >
       {carregando && (
-        <svg
-          className="animate-spin h-4 w-4"
-          viewBox="0 0 24 24"
-          fill="none"
+        <span
           aria-hidden="true"
-        >
-          <circle
-            className="opacity-25"
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="4"
-          />
-          <path
-            className="opacity-90"
-            fill="currentColor"
-            d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"
-          />
-        </svg>
+          className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+        />
       )}
       {children}
     </button>
   );
+}
+
+/** Link com cara de botão. Um <button> dentro de <a> é HTML inválido e confunde o leitor de tela. */
+export function BotaoLink({
+  variante,
+  tamanho,
+  className,
+  ...props
+}: ComponentProps<typeof Link> & Aparencia) {
+  return <Link className={classes({ variante, tamanho, className })} {...props} />;
 }

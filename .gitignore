@@ -51,5 +51,5 @@ next-env.d.ts
 Thumbs.db
 
 # logs
-logs
+/logs
 *.log

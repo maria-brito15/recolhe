@@ -27,15 +27,15 @@ const OPCOES_NIVEL = [
   { valor: "FATAL", texto: "Fatal" },
 ];
 
-const TOM_STATUS: Record<StatusErroSistema, "vermelho" | "lima" | "neutro"> = {
-  ABERTO: "vermelho",
-  RESOLVIDO: "lima",
+const TOM_STATUS: Record<StatusErroSistema, "erro" | "folha" | "neutro"> = {
+  ABERTO: "erro",
+  RESOLVIDO: "folha",
   IGNORADO: "neutro",
 };
 
-const TOM_NIVEL: Record<string, "vermelho" | "ambar" | "neutro"> = {
-  FATAL: "vermelho",
-  ERROR: "ambar",
+const TOM_NIVEL: Record<string, "erro" | "manteiga" | "neutro"> = {
+  FATAL: "erro",
+  ERROR: "manteiga",
   WARN: "neutro",
 };
 
@@ -78,7 +78,7 @@ export default function AdminMonitoramentoErrosPage() {
         descricao="Erros agrupados por assinatura, com contagem de ocorrências e status de tratamento."
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-2 gap-3 max-w-xl">
           <Selecao
             rotulo="Status"
@@ -116,17 +116,17 @@ export default function AdminMonitoramentoErrosPage() {
                     <TabelaCelula>
                       <Selo tom={TOM_NIVEL[erro.nivel] ?? "neutro"}>{erro.nivel}</Selo>
                     </TabelaCelula>
-                    <TabelaCelula className="text-grafite-suave whitespace-nowrap">{erro.contexto}</TabelaCelula>
-                    <TabelaCelula className="text-grafite max-w-sm truncate">{erro.mensagem}</TabelaCelula>
-                    <TabelaCelula className="tipo-num text-grafite">{erro.ocorrencias}</TabelaCelula>
-                    <TabelaCelula className="tipo-num text-xs text-grafite-suave/80 whitespace-nowrap">
+                    <TabelaCelula className="text-tinta-suave whitespace-nowrap">{erro.contexto}</TabelaCelula>
+                    <TabelaCelula className="text-tinta max-w-sm truncate">{erro.mensagem}</TabelaCelula>
+                    <TabelaCelula className="tipo-num text-tinta">{erro.ocorrencias}</TabelaCelula>
+                    <TabelaCelula className="tipo-num text-xs text-tinta-suave whitespace-nowrap">
                       {formatarDataHora(erro.ultimaOcorrenciaEm)}
                     </TabelaCelula>
                     <TabelaCelula>
                       <Selo tom={TOM_STATUS[erro.status]}>{erro.status}</Selo>
                     </TabelaCelula>
                     <TabelaCelula>
-                      <span className="text-xs text-lima-alta">Ver</span>
+                      <span className="text-xs text-tomate">Ver</span>
                     </TabelaCelula>
                   </TabelaLinha>
                 ))}
@@ -152,17 +152,17 @@ export default function AdminMonitoramentoErrosPage() {
             <div className="flex items-center gap-2">
               <Selo tom={TOM_NIVEL[erroSelecionado.nivel] ?? "neutro"}>{erroSelecionado.nivel}</Selo>
               <Selo tom={TOM_STATUS[erroSelecionado.status]}>{erroSelecionado.status}</Selo>
-              <span className="tipo-num text-xs text-grafite-suave">
+              <span className="tipo-num text-xs text-tinta-suave">
                 {erroSelecionado.ocorrencias} ocorrências
               </span>
             </div>
-            <p className="text-sm text-grafite">{erroSelecionado.mensagem}</p>
+            <p className="text-sm text-tinta">{erroSelecionado.mensagem}</p>
             {erroSelecionado.stack && (
-              <pre className="text-xs text-grafite-suave/80 bg-creme rounded-lg p-3 overflow-x-auto max-h-48 whitespace-pre-wrap">
+              <pre className="text-xs text-tinta-suave bg-papel rounded-lg p-3 overflow-x-auto max-h-48 whitespace-pre-wrap">
                 {erroSelecionado.stack}
               </pre>
             )}
-            <div className="text-xs text-grafite-suave/70 flex justify-between">
+            <div className="text-xs text-tinta-suave flex justify-between">
               <span>Primeira: {formatarDataHora(erroSelecionado.primeiraOcorrenciaEm)}</span>
               <span>Última: {formatarDataHora(erroSelecionado.ultimaOcorrenciaEm)}</span>
             </div>

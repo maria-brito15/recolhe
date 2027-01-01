@@ -1,24 +1,19 @@
 export function Estatistica({
   valor,
   rotulo,
-  sufixo = "",
-  tom = "grafite",
+  sufixo,
 }: {
-  valor: string;
+  valor: number;
   rotulo: string;
   sufixo?: string;
-  tom?: "grafite" | "lima" | "ambar";
 }) {
-  const corValor =
-    tom === "lima" ? "text-lima-alta" : tom === "ambar" ? "text-ambar-alta" : "text-grafite";
-
   return (
-    <div className="flex flex-col gap-1">
-      <div className={`tipo-num text-4xl sm:text-5xl font-semibold ${corValor}`}>
-        {valor}
-        {sufixo && <span className="text-xl ml-1 font-normal text-grafite-suave">{sufixo}</span>}
-      </div>
-      <div className="text-sm text-grafite-suave uppercase tracking-wide">{rotulo}</div>
+    <div className="flex min-w-0 flex-col-reverse justify-end gap-1">
+      <dt className="text-sm text-balance sm:text-base">{rotulo}</dt>
+      <dd className="cartaz tipo-num text-4xl sm:text-5xl">
+        {valor.toLocaleString("pt-BR", { maximumFractionDigits: 0 })}
+        {sufixo && <span className="ml-1 text-2xl">{sufixo}</span>}
+      </dd>
     </div>
   );
 }

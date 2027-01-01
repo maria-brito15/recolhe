@@ -2,6 +2,7 @@
 
 import { useFetch } from "./useFetch";
 import { useMutation } from "./useMutation";
+import { montarQuery } from "../query-string";
 import type {
   ListaInstituicoesResponse,
   BuscarInstituicaoResponse,
@@ -11,16 +12,6 @@ import type {
   AtualizarInstituicaoResponse,
   FiltrosInstituicoes,
 } from "@/types/api";
-
-function montarQuery(filtros: FiltrosInstituicoes): string {
-  const params = new URLSearchParams();
-  Object.entries(filtros).forEach(([chave, valor]) => {
-    if (valor !== undefined && valor !== null && valor !== "") {
-      params.set(chave, String(valor));
-    }
-  });
-  return params.toString();
-}
 
 export function useListarInstituicoes(filtros: FiltrosInstituicoes = {}) {
   const query = montarQuery(filtros);
@@ -44,7 +35,7 @@ export function useCriarInstituicao() {
 
 export function useAtualizarInstituicao() {
   return useMutation<AtualizarInstituicaoResponse, AtualizarInstituicaoBody>({
-    method: "PUT",
+    method: "PATCH",
     invalidar: ["/api/instituicoes"],
   });
 }

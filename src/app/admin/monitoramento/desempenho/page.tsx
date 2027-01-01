@@ -10,10 +10,10 @@ import { GradeEsqueletos } from "@/components/ui/Esqueleto";
 import { useDesempenho } from "@/lib/hooks/useAdmin";
 import type { FiltrosDesempenho } from "@/types/admin";
 
-function tomTaxaErro(taxa: number): "lima" | "ambar" | "vermelho" {
-  if (taxa >= 0.05) return "vermelho";
-  if (taxa >= 0.01) return "ambar";
-  return "lima";
+function tomTaxaErro(taxa: number): "folha" | "manteiga" | "erro" {
+  if (taxa >= 0.05) return "erro";
+  if (taxa >= 0.01) return "manteiga";
+  return "folha";
 }
 
 export default function AdminDesempenhoPage() {
@@ -32,7 +32,7 @@ export default function AdminDesempenhoPage() {
         descricao="Latência e taxa de erro agregadas por rota e método, em janelas horárias."
       />
 
-      <div className="px-8 py-8 flex flex-col gap-6">
+      <div className="px-4 sm:px-8 py-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-2 gap-3 max-w-xl">
           <Entrada
             rotulo="Filtrar por rota"
@@ -51,15 +51,15 @@ export default function AdminDesempenhoPage() {
         </div>
 
         {!carregando && resumo.length > 0 && (
-          <div className="flex gap-8 text-sm text-grafite-suave">
+          <div className="flex gap-8 text-sm text-tinta-suave">
             <span>
-              <span className="tipo-num text-grafite text-lg mr-1.5">
+              <span className="tipo-num text-tinta text-lg mr-1.5">
                 {totalRequisicoes.toLocaleString("pt-BR")}
               </span>
               requisições
             </span>
             <span>
-              <span className="tipo-num text-grafite text-lg mr-1.5">{totalErros.toLocaleString("pt-BR")}</span>
+              <span className="tipo-num text-tinta text-lg mr-1.5">{totalErros.toLocaleString("pt-BR")}</span>
               erros
             </span>
           </div>
@@ -82,19 +82,19 @@ export default function AdminDesempenhoPage() {
             <tbody>
               {resumo.map((r) => (
                 <TabelaLinha key={`${r.rota}::${r.metodo}`}>
-                  <TabelaCelula className="text-grafite font-mono text-xs">{r.rota}</TabelaCelula>
-                  <TabelaCelula className="tipo-num text-xs text-grafite-suave">{r.metodo}</TabelaCelula>
-                  <TabelaCelula className="tipo-num text-grafite">
+                  <TabelaCelula className="text-tinta font-mono text-xs">{r.rota}</TabelaCelula>
+                  <TabelaCelula className="tipo-num text-xs text-tinta-suave">{r.metodo}</TabelaCelula>
+                  <TabelaCelula className="tipo-num text-tinta">
                     {r.totalRequisicoes.toLocaleString("pt-BR")}
                   </TabelaCelula>
-                  <TabelaCelula className="tipo-num text-grafite-suave">{r.totalErros}</TabelaCelula>
+                  <TabelaCelula className="tipo-num text-tinta-suave">{r.totalErros}</TabelaCelula>
                   <TabelaCelula>
                     <Selo tom={tomTaxaErro(r.taxaErro)}>{(r.taxaErro * 100).toFixed(2)}%</Selo>
                   </TabelaCelula>
-                  <TabelaCelula className="tipo-num text-grafite-suave">
+                  <TabelaCelula className="tipo-num text-tinta-suave">
                     {r.duracaoMediaMs.toFixed(0)} ms
                   </TabelaCelula>
-                  <TabelaCelula className="tipo-num text-grafite-suave">
+                  <TabelaCelula className="tipo-num text-tinta-suave">
                     {r.duracaoMaximaMs.toFixed(0)} ms
                   </TabelaCelula>
                 </TabelaLinha>

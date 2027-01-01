@@ -1,5 +1,7 @@
 // types/api.ts
 
+import type { ResultadoPrevisao } from "@/lib/ai/previsao-ia";
+import type { RotaColetaResponse } from "@/services/rota.service";
 import type {
   Estabelecimento,
   Instituicao,
@@ -321,4 +323,20 @@ export interface AtualizarPreferenciaNotificacaoResponse {
 
 export interface OkResponse {
   ok: boolean;
+}
+
+export interface RotaResponse {
+  rota: RotaColetaResponse;
+}
+
+export interface PrevisaoBody {
+  nomeEstabelecimento: string;
+  tipoEstabelecimento: TipoEstabelecimento;
+  tipoAlimento: string;
+  historicoVendasKg: number[];
+  estoqueAtualKg: number;
+}
+
+export interface PrevisaoResponse {
+  previsao: ResultadoPrevisao;
 }
