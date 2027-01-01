@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Alimento, desenhoDe } from "@/components/ui/Alimento";
 import { SeloStatus } from "@/components/ui/Selo";
 import { formatarPrazo, ROTULO_TIPO_ESTABELECIMENTO } from "@/lib/rotulos";
 import type { Excedente } from "@/types/api";
@@ -17,10 +18,16 @@ export function CartaoExcedente({
       <article
         className={`etiqueta flex h-full flex-col gap-4 px-5 pb-5 ${disponivel ? "bg-manteiga" : "bg-papel-3"}`}
       >
-        <p className="cartaz tipo-num text-6xl">
-          {excedente.quantidadeKg.toLocaleString("pt-BR")}
-          <span className="ml-1 text-3xl">kg</span>
-        </p>
+        <div className="flex items-center justify-between gap-3">
+          <p className="cartaz tipo-num text-6xl">
+            {excedente.quantidadeKg.toLocaleString("pt-BR")}
+            <span className="ml-1 text-3xl">kg</span>
+          </p>
+          <Alimento
+            nome={desenhoDe(excedente.tipoAlimento)}
+            className={`size-16 ${disponivel ? "" : "opacity-50 grayscale"}`}
+          />
+        </div>
         <h3 className="font-display text-xl leading-tight font-bold underline-offset-4 group-hover:underline">
           {excedente.tipoAlimento}
         </h3>

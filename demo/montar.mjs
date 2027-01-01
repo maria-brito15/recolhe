@@ -152,8 +152,19 @@ for (const arquivo of ["src/app/manifest.ts", "src/app/opengraph-image.tsx"]) {
   writeFileSync(no(arquivo), `${readFileSync(no(arquivo), "utf8")}\nexport const dynamic = "force-static";\n`);
 }
 trocar("src/app/manifest.ts", ['"/icon.svg"', `"${base}/icon.svg"`], ['"/dashboard"', `"${base}/dashboard/"`]);
+// O carimbo vai junto da marca, que fica presa no topo: a demonstração se identifica em toda tela.
+trocar("src/components/layout/Logo.tsx", [
+  "      ReColhe\n",
+  '      <span className="flex flex-col leading-none">\n        ReColhe{" "}\n        <span className="mt-0.5 font-sans text-[13px] font-semibold tracking-normal">demonstração</span>\n      </span>\n',
+]);
+for (const arquivo of ["app/(auth)/layout.tsx", "components/admin/SidebarAdmin.tsx", "components/layout/Cabecalho.tsx"]) {
+  trocar(`src/${arquivo}`, ["ReColhe, página inicial", "ReColhe demonstração, página inicial"]);
+}
 trocar(
   "src/app/layout.tsx",
+  ["| ReColhe", "| ReColhe (demonstração)"],
+  ['siteName: "ReColhe"', 'siteName: "ReColhe (demonstração)"'],
+  ["const descricao =\n  \"", "const descricao =\n  \"Demonstração com dados fictícios. "],
   ['import { Provedores } from "@/components/Provedores";', 'import { Provedores } from "@/components/Provedores";\nimport { Faixa } from "@/demo/Faixa";'],
   ["<Provedores>{children}</Provedores>", "<Provedores><Faixa />{children}</Provedores>"],
 );

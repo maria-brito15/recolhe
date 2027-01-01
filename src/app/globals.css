@@ -171,3 +171,78 @@ h3 {
   background: var(--color-tomate);
   color: #fff;
 }
+
+/* Banca da página inicial. */
+@keyframes balancar {
+  0% {
+    transform: rotate(-5deg);
+  }
+  35% {
+    transform: rotate(4deg);
+  }
+  70% {
+    transform: rotate(1deg);
+  }
+  100% {
+    transform: rotate(2deg);
+  }
+}
+
+/* A etiqueta pende do furo, como se alguém tivesse acabado de trocar o preço. */
+.etiqueta-balanca {
+  transform: rotate(2deg);
+  transform-origin: 50% 22px;
+  animation: balancar 0.7s ease-out;
+}
+
+.caixote {
+  position: relative;
+  display: block;
+  border-radius: 0.5rem;
+  margin-bottom: -2px;
+}
+
+.caixote-pilha {
+  transition: transform 0.25s ease-out;
+}
+
+.caixote:hover .caixote-pilha {
+  transform: translateY(-5px);
+}
+
+.caixote[aria-pressed="true"] .caixote-pilha {
+  transform: translateY(-12px);
+}
+
+.caixote-placa {
+  position: absolute;
+  inset: auto 14% 9%;
+  border: 2px solid var(--color-tinta);
+  background: var(--color-papel);
+  padding: 0.15rem 0.1rem;
+  text-align: center;
+  font: 800 clamp(0.8125rem, 2.2vw, 1.5rem) / 1.1 var(--font-display);
+  font-stretch: 80%;
+}
+
+.caixote[aria-pressed="true"] .caixote-placa {
+  background: var(--color-manteiga);
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .letreiro {
+      animation: andar linear both;
+      animation-timeline: view();
+    }
+  }
+}
+
+@keyframes andar {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-35%);
+  }
+}

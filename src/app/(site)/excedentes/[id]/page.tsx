@@ -3,6 +3,7 @@
 import { use, useState } from "react";
 import { useSession } from "next-auth/react";
 import { CartaoConvite } from "@/components/excedentes/CartaoConvite";
+import { Alimento, desenhoDe } from "@/components/ui/Alimento";
 import { Aviso } from "@/components/ui/Aviso";
 import { Botao, BotaoLink } from "@/components/ui/Botao";
 import { Linhas } from "@/components/ui/Esqueleto";
@@ -67,10 +68,13 @@ export default function DetalheExcedentePage({ params }: { params: Promise<{ id:
       <section
         className={`etiqueta flex flex-col gap-6 px-6 pb-8 sm:px-8 ${disponivel ? "bg-manteiga" : "bg-papel-3"}`}
       >
-        <p className="cartaz tipo-num text-8xl sm:text-9xl">
-          {excedente.quantidadeKg.toLocaleString("pt-BR")}
-          <span className="ml-2 text-5xl">kg</span>
-        </p>
+        <div className="flex items-center justify-between gap-4">
+          <p className="cartaz tipo-num text-8xl sm:text-9xl">
+            {excedente.quantidadeKg.toLocaleString("pt-BR")}
+            <span className="ml-2 text-5xl">kg</span>
+          </p>
+          <Alimento nome={desenhoDe(excedente.tipoAlimento)} className="size-24 sm:size-32" />
+        </div>
         <h1 className="font-display text-3xl leading-tight font-extrabold">{excedente.tipoAlimento}</h1>
         <dl className="grid gap-4 border-t-2 border-tinta pt-5">
           <div>

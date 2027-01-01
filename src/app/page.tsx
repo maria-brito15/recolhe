@@ -1,30 +1,41 @@
 import Image from "next/image";
 import { auth } from "@/auth";
 import { Estatistica } from "@/components/dashboard/Estatistica";
+import { Abertura } from "@/components/inicio/Abertura";
+import { ChamadaFinal, TITULO_IMPACTO } from "@/components/inicio/Chamadas";
+import { Letreiro } from "@/components/inicio/Letreiro";
+import { Passos } from "@/components/inicio/Passos";
+import { Toldo } from "@/components/inicio/Toldo";
 import { Cabecalho } from "@/components/layout/Cabecalho";
 import { Rodape } from "@/components/layout/Rodape";
 import { BotaoLink } from "@/components/ui/Botao";
+import { buscarFatoresLocais } from "@/lib/ai/metricas-ambientais";
+import { REFEICOES_POR_KG } from "@/lib/metrics";
 import { calcularMetricas } from "@/services/metrics.service";
 import type { MetricasImpacto } from "@/types/domain";
 
-const PASSOS = [
-  {
-    titulo: "Você publica a sobra",
-    texto: "Alimento, quantos kg e até que horas dá para buscar. São três campos no celular.",
-  },
-  {
-    titulo: "Três instituições recebem o convite",
-    texto: "As mais próximas têm mais chance de vir primeiro, e só entra quem tem espaço para a quantidade.",
-  },
-  {
-    titulo: "Ninguém respondeu? A fila anda",
-    texto: "Cada convite vale duas horas. Depois disso, passa sozinho para a próxima instituição.",
-  },
-  {
-    titulo: "Alguém confirma e busca",
-    texto: "Os outros convites se encerram na hora, e a coleta entra no seu relatório de impacto.",
-  },
-];
+/** O que está na banca da abertura. Os fatores são os mesmos do relatório de impacto. */
+const BANCA = (
+  [
+    ["tomate", "Tomate maduro", "Tomate", 18, "Maduro demais pra banca, no ponto pro molho!"],
+    ["banana", "Banana", "Banana", 24, "Pintadinha é a mais doce, freguesia!"],
+    ["folhas", "Folhas e verduras", "Folhas", 8, "Murcha amanhã, mas hoje vira sopa!"],
+    ["pao", "Pão do dia", "Pão", 12, "Pão da manhã, torrada da noite!"],
+  ] as const
+).map(([desenho, nome, curto, kg, pregao]) => {
+  const fatores = buscarFatoresLocais(nome);
+  if (!fatores) throw new Error(`Sem fatores ambientais para "${nome}"`);
+  return {
+    desenho,
+    nome,
+    curto,
+    kg,
+    pregao,
+    aguaPorKg: fatores.aguaVirtualLitroPorKg,
+    co2PorKg: fatores.co2KgPorKg,
+    refeicoesPorKg: REFEICOES_POR_KG,
+  };
+});
 
 const PARA_DOADOR = [
   ["Saiba antes de sobrar", "Com as vendas dos últimos dias, a previsão estima quantos kg vão ficar na banca."],
@@ -63,46 +74,14 @@ export default async function Home() {
     <>
       <Cabecalho usuario={usuario} />
       <main id="conteudo" className="flex-1">
-        <section className="sobre-cor overflow-hidden bg-tomate text-papel">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 sm:px-6 lg:grid-cols-[7fr_5fr] lg:py-20">
-            <div>
-              <h1 className="cartaz text-[clamp(4rem,19vw,9.5rem)] text-manteiga lg:text-[clamp(6rem,10.5vw,9.5rem)]">
-                <span className="block">Sobrou?</span> Tem quem busque.
-              </h1>
-              <p className="mt-6 max-w-xl text-xl">
-                Publique o que não vendeu. O ReColhe convida cozinhas solidárias, ONGs e bancos de
-                alimentos por perto. Quem confirmar primeiro vai buscar.
-              </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                {usuario ? (
-                  <BotaoLink href="/dashboard" variante="destaque" tamanho="lg">
-                    Abrir meu painel
-                  </BotaoLink>
-                ) : (
-                  <>
-                    <BotaoLink href="/registro?perfil=estabelecimento" variante="destaque" tamanho="lg">
-                      Tenho alimento para doar
-                    </BotaoLink>
-                    <BotaoLink
-                      href="/registro?perfil=instituicao"
-                      tamanho="lg"
-                      className="border-2 border-papel bg-transparent hover:bg-papel hover:text-tomate"
-                    >
-                      Quero receber
-                    </BotaoLink>
-                  </>
-                )}
-              </div>
-            </div>
-            <ExemploDeEtiqueta />
-          </div>
-        </section>
+        <Abertura itens={BANCA} logado={!!usuario} />
+        <Letreiro />
 
         {metricas && (
-          <section className="bg-manteiga" aria-labelledby="titulo-impacto">
+          <section className="bg-papel-2" aria-labelledby="titulo-impacto">
             <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
               <h2 id="titulo-impacto" className="font-semibold">
-                Já coletado pela rede
+                {TITULO_IMPACTO}
               </h2>
               <dl className="mt-5 grid grid-cols-2 gap-6 lg:grid-cols-4">
                 <Estatistica valor={metricas.totalKgRecuperados} sufixo="kg" rotulo="de alimento" />
@@ -114,22 +93,7 @@ export default async function Home() {
           </section>
         )}
 
-        <section id="como-funciona" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-          <h2 className="cartaz max-w-3xl text-5xl sm:text-7xl">Da banca à panela no mesmo dia</h2>
-          <ol className="mt-12 grid gap-x-12 gap-y-10 md:grid-cols-2">
-            {PASSOS.map(({ titulo, texto }, i) => (
-              <li key={titulo} className="flex gap-5 border-t-2 border-tinta pt-5">
-                <span aria-hidden="true" className="cartaz w-12 shrink-0 text-7xl text-tomate">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="font-display text-2xl leading-tight font-bold">{titulo}</h3>
-                  <p className="mt-2 text-lg text-tinta-suave">{texto}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <Passos />
 
         <Publico
           titulo="Para quem vende"
@@ -175,52 +139,19 @@ export default async function Home() {
         </section>
 
         {!usuario && (
-          <section className="sobre-cor bg-tomate text-papel">
+          <section className="sobre-cor overflow-hidden bg-tomate text-papel">
+            <Toldo id="toldo-final" />
             <div className="mx-auto flex max-w-6xl flex-col items-start gap-8 px-4 py-16 sm:px-6 sm:py-20 lg:flex-row lg:items-end lg:justify-between">
               <h2 className="cartaz max-w-3xl text-6xl text-manteiga sm:text-8xl">
-                O que sobrar hoje pode ser o jantar de alguém.
+                A xepa de hoje pode ser o jantar de alguém.
               </h2>
-              <BotaoLink href="/registro" variante="destaque" tamanho="lg" className="shrink-0">
-                Criar conta
-              </BotaoLink>
+              <ChamadaFinal />
             </div>
           </section>
         )}
       </main>
       <Rodape comBarra={!!usuario} />
     </>
-  );
-}
-
-function ExemploDeEtiqueta() {
-  const convites = [
-    ["Cozinha solidária", "1,4 km", "Vai buscar"],
-    ["ONG", "2,1 km", "Encerrado"],
-    ["Banco de alimentos", "4,8 km", "Encerrado"],
-  ];
-  return (
-    <figure className="mx-auto w-full max-w-sm text-tinta lg:rotate-3">
-      <div className="etiqueta bg-manteiga px-7 pb-7 [--furo:var(--color-tomate)]">
-        <p className="cartaz text-8xl">
-          18<span className="ml-1 text-5xl">kg</span>
-        </p>
-        <p className="mt-3 font-display text-3xl leading-none font-extrabold">Tomate maduro</p>
-        <p className="mt-2 font-semibold">Retirar até 18h30</p>
-        <ul className="mt-6 divide-y-2 divide-tinta border-y-2 border-tinta">
-          {convites.map(([nome, distancia, situacao], i) => (
-            <li key={nome} className="flex items-baseline justify-between gap-3 py-2.5">
-              <span className={i === 0 ? "font-bold" : ""}>
-                {nome}, {distancia}
-              </span>
-              <span className={i === 0 ? "shrink-0 bg-tinta px-2 py-0.5 font-bold text-manteiga" : "shrink-0"}>
-                {situacao}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      <figcaption className="mt-3 text-center text-sm text-papel">Exemplo de publicação</figcaption>
-    </figure>
   );
 }
 

@@ -1,6 +1,6 @@
 // lib/metrics.ts
 
-const REFEICOES_POR_KG = 2.5;
+export const REFEICOES_POR_KG = 2.5;
 
 const CO2_EVITADO_POR_KG = 2.5;
 
