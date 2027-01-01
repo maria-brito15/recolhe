@@ -175,6 +175,7 @@ prisma/
 ├── schema.prisma   # modelo de dados
 ├── migrations/
 └── seed.ts         # dados de demonstração
+demo/               # versão que roda só no navegador
 ```
 
 ## Modelo de dados
