@@ -168,3 +168,5 @@ As rotas administrativas exigem o perfil `ADMIN`. As tarefas agendadas exigem o 
 ---
 
 Desenvolvido por [Maria Brito](https://dudabrito.netlify.app/)
+
+Se este projeto te ajudou, [me paga um café no Ko-fi](https://ko-fi.com/dudapbrt) ☕
