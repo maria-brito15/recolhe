@@ -2,7 +2,9 @@
 
 **Português** · [English](README.en.md)
 
-**Antes de virar lixo, vira comida na mesa de alguém.** A ReColhe conecta excedentes de feiras, mercados e produtores a ONGs, bancos de alimentos e cozinhas solidárias próximas, e mede o impacto ambiental e social de cada doação. Projeto acadêmico.
+**Antes de virar lixo, vira comida na mesa de alguém.** A ReColhe conecta excedentes de feiras, mercados e produtores a ONGs, bancos de alimentos e cozinhas solidárias próximas, e mede o impacto ambiental e social de cada doação.
+
+O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 2026), e depois virou um projeto pessoal, desenvolvido somente por mim.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -62,7 +64,30 @@
 4. Cada convite vale por 2 horas. Se expirar ou for cancelado, a próxima da fila é chamada.
 5. Depois da coleta, o sistema calcula o impacto da doação.
 
-A ordem da fila usa um sorteio ponderado pela proximidade (algoritmo de Efraimidis-Spirakis). Quem está perto tem mais chance, mas a mesma instituição não fica sempre em primeiro.
+### A fila: algoritmo de Efraimidis-Spirakis
+
+Se a fila fosse só por distância, a instituição mais próxima de uma feira receberia sempre o primeiro convite. Se fosse um sorteio simples, quem está a 9 km teria a mesma chance de quem está na esquina. O algoritmo de Efraimidis-Spirakis fica no meio: é um **sorteio com pesos, sem repetição**, feito em uma passada.
+
+Para cada instituição dentro do raio e com capacidade:
+
+1. **Peso.** Quanto mais perto, maior: `peso = 1 / (distância em km + 0,5)`. O 0,5 evita divisão por zero e impede que alguém a poucos metros leve quase toda a chance.
+2. **Número aleatório.** Sorteia-se `u`, entre 0 e 1.
+3. **Chave.** Calcula-se `chave = u^(1 / peso)`. Como `u` é menor que 1, um peso pequeno gera um expoente grande e empurra a chave para perto de zero.
+4. **Ordem.** A fila é a lista de chaves, da maior para a menor.
+
+A propriedade que torna isso útil: a chance de uma instituição ficar em primeiro é exatamente o peso dela dividido pela soma dos pesos. O mesmo vale para o segundo lugar entre as que sobraram, e assim por diante.
+
+| Instituição | Distância | Peso | Chance de ser a primeira | `u` sorteado | Chave | Posição |
+|---|---|---|---|---|---|---|
+| A | 1 km | 0,667 | 62% | 0,40 | 0,40^1,5 = 0,25 | 3ª |
+| B | 3 km | 0,286 | 27% | 0,85 | 0,85^3,5 = 0,57 | 1ª |
+| C | 8 km | 0,118 | 11% | 0,90 | 0,90^8,5 = 0,41 | 2ª |
+
+Neste sorteio B saiu na frente, mas em muitos sorteios A seria a primeira em cerca de 62% deles.
+
+O custo é o de ordenar a lista, `O(n log n)`, e não é preciso recalcular probabilidades a cada posição. O sorteio usa a distância em linha reta; a distância pelas ruas, quando disponível, é calculada depois para as cinco primeiras e não muda a ordem. O código está em [`src/lib/matching.ts`](src/lib/matching.ts).
+
+Referência: P. S. Efraimidis e P. G. Spirakis, *Weighted random sampling with a reservoir*, Information Processing Letters, 2006.
 
 ## Como executar
 

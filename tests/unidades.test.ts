@@ -5,6 +5,7 @@ import { destinoInterno } from "@/lib/destino";
 import { templateMatchPendente } from "@/lib/email-templates";
 import { mensagemDeErro } from "@/lib/erro-api";
 import { LimiteDeTentativas } from "@/lib/http/limite";
+import { encontrarCandidatos } from "@/lib/matching";
 import { garantirUrlPublica } from "@/lib/http/ssrf-guard";
 import { filtrarWebhooksSchema } from "@/lib/schemas/webhook";
 import { enviarWebhook, verificarAssinatura } from "@/lib/webhooks";
@@ -102,4 +103,36 @@ it("mostra o motivo do erro da API, não só 'Dados inválidos'", () => {
   ).toBe("Curta demais");
   expect(mensagemDeErro({ erro: "Este email já está cadastrado." })).toMatch(/cadastrado/);
   expect(mensagemDeErro(null)).toBeTruthy();
+});
+
+it("sorteio da fila: a chance de ser a primeira é proporcional ao peso (exemplo do README)", () => {
+  // Gerador fixo (mulberry32): o teste é estatístico, mas dá sempre o mesmo resultado.
+  let semente = 42;
+  const aleatorio = vi.spyOn(Math, "random").mockImplementation(() => {
+    semente = (semente + 0x6d2b79f5) | 0;
+    let t = Math.imul(semente ^ (semente >>> 15), 1 | semente);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  });
+  const instituicoes = [1, 3, 8].map((km) => ({
+    id: String(km),
+    nome: `${km} km`,
+    tipo: "ONG" as const,
+    latitude: km / 111.195,
+    longitude: 0,
+    capacidadeKg: null,
+    criadoEm: new Date(),
+  }));
+
+  const sorteios = 20_000;
+  const vitorias: Record<string, number> = { "1": 0, "3": 0, "8": 0 };
+  for (let i = 0; i < sorteios; i++) {
+    const [primeira] = encontrarCandidatos({ latitude: 0, longitude: 0, quantidadeKg: 1 }, instituicoes);
+    vitorias[primeira.instituicao.id]++;
+  }
+  aleatorio.mockRestore();
+
+  expect(Math.abs(vitorias["1"] / sorteios - 0.623)).toBeLessThan(0.015);
+  expect(Math.abs(vitorias["3"] / sorteios - 0.267)).toBeLessThan(0.015);
+  expect(Math.abs(vitorias["8"] / sorteios - 0.11)).toBeLessThan(0.015);
 });

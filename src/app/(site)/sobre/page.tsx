@@ -34,7 +34,7 @@ export default function SobrePage() {
   return (
     <Pagina
       titulo="Excedente é comida sem destino"
-      descricao="O ReColhe liga feiras, mercados e produtores a bancos de alimentos, ONGs e cozinhas solidárias. Nasceu no Hackathon PUC Minas, Desafio ODS 2026."
+      descricao="O ReColhe liga feiras, mercados e produtores a bancos de alimentos, ONGs e cozinhas solidárias. Começou no Hackathon PUC Minas, Desafio ODS 2026, e hoje é um projeto pessoal."
     >
       <section>
         <h2 className="font-display text-3xl font-bold">Como o sistema decide</h2>

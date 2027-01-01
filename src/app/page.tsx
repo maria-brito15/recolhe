@@ -39,7 +39,7 @@ const PARA_INSTITUICAO = [
 ];
 
 const PERGUNTAS = [
-  ["Quanto custa?", "Nada, nem para quem doa nem para quem recebe. O ReColhe é um projeto acadêmico, com o código publicado no GitHub."],
+  ["Quanto custa?", "Nada, nem para quem doa nem para quem recebe. O ReColhe é um projeto pessoal, com o código publicado no GitHub."],
   ["Quem faz o transporte?", "A instituição que confirma o convite vai até o estabelecimento. O ReColhe monta a rota quando há mais de uma parada."],
   ["Como o impacto é calculado?", "Multiplicamos os kg coletados por médias de água, CO₂e e área de cultivo de cada tipo de alimento. São estimativas, não medições."],
 ];

@@ -2,7 +2,9 @@
 
 [Português](README.md) · **English**
 
-**Before it becomes waste, it becomes food on someone's table.** ReColhe connects surplus from street markets, shops and producers with nearby NGOs, food banks and community kitchens, and measures the environmental and social impact of each donation. Academic project. The interface is in Portuguese.
+**Before it becomes waste, it becomes food on someone's table.** ReColhe connects surplus from street markets, shops and producers with nearby NGOs, food banks and community kitchens, and measures the environmental and social impact of each donation. The interface is in Portuguese.
+
+ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 2026), and later became a personal project, developed solely by me.
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -62,7 +64,30 @@
 4. Each invitation is valid for 2 hours. If it expires or is cancelled, the next in line is called.
 5. After pickup, the system calculates the impact of the donation.
 
-The queue order uses a draw weighted by proximity (Efraimidis-Spirakis algorithm). Those nearby have a better chance, but the same institution isn't always first.
+### The queue: Efraimidis-Spirakis algorithm
+
+If the queue were ordered by distance alone, the institution closest to a market would always get the first invitation. With a plain draw, one 9 km away would have the same chance as one around the corner. The Efraimidis-Spirakis algorithm sits in between: it is a **weighted draw without replacement**, done in a single pass.
+
+For each institution within the radius and with enough capacity:
+
+1. **Weight.** The closer, the higher: `weight = 1 / (distance in km + 0.5)`. The 0.5 avoids division by zero and keeps someone a few metres away from taking nearly all the chance.
+2. **Random number.** Draw `u`, between 0 and 1.
+3. **Key.** Compute `key = u^(1 / weight)`. Since `u` is below 1, a small weight gives a large exponent and pushes the key towards zero.
+4. **Order.** The queue is the list of keys, from highest to lowest.
+
+The property that makes this useful: an institution's chance of coming first is exactly its weight divided by the sum of the weights. The same holds for second place among those remaining, and so on.
+
+| Institution | Distance | Weight | Chance of being first | Drawn `u` | Key | Position |
+|---|---|---|---|---|---|---|
+| A | 1 km | 0.667 | 62% | 0.40 | 0.40^1.5 = 0.25 | 3rd |
+| B | 3 km | 0.286 | 27% | 0.85 | 0.85^3.5 = 0.57 | 1st |
+| C | 8 km | 0.118 | 11% | 0.90 | 0.90^8.5 = 0.41 | 2nd |
+
+B came out ahead in this draw, but over many draws A would be first in about 62% of them.
+
+The cost is that of sorting the list, `O(n log n)`, with no need to recompute probabilities for each position. The draw uses straight-line distance; road distance, when available, is computed afterwards for the first five and does not change the order. The code is in [`src/lib/matching.ts`](src/lib/matching.ts).
+
+Reference: P. S. Efraimidis and P. G. Spirakis, *Weighted random sampling with a reservoir*, Information Processing Letters, 2006.
 
 ## Getting started
 
