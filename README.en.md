@@ -6,8 +6,6 @@
 
 ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 2026), and later became a personal project, developed solely by me.
 
-**[Open the demo](https://maria-brito15.github.io/recolhe/)**, with test accounts and nothing to install.
-
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -15,6 +13,8 @@ ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
+
+**Demo:** https://maria-brito15.github.io/recolhe/
 
 ![ReColhe home page, with the forecast and route screens on a phone](docs/telas.webp)
 
@@ -30,6 +30,8 @@ ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 
 - [API](#api)
 - [Implementation decisions](#implementation-decisions)
 - [Security](#security)
+- [Tests](#tests)
+- [Limitations](#limitations)
 
 ## In-browser demo
 
@@ -132,15 +134,6 @@ docker compose up --build
 docker compose run --rm migrate npm run db:seed   # optional
 ```
 
-### Tests
-
-The tests wipe the database they use. As a safeguard, they only accept a local database whose name ends in `_test`.
-
-```bash
-docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
-TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
-```
-
 ### Environment variables
 
 | Variable | Description |
@@ -231,6 +224,22 @@ Admin routes require the `ADMIN` role. Scheduled jobs require the `Authorization
 - Webhooks to internal addresses blocked (SSRF protection), with DNS checked again on every delivery
 - Constant-time secret comparison
 - Audit log of important actions
+
+## Tests
+
+The tests wipe the database they use. As a safeguard, they only accept a local database whose name ends in `_test`.
+
+```bash
+docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
+```
+
+## Limitations
+
+- Without the AI, routing and email keys, forecasts and distances use built-in calculations and notifications are not sent.
+- The login attempt limit lives in each instance's memory.
+- Jobs every 15 minutes need a Vercel plan that allows that frequency, or an external scheduler.
+- Water, CO₂e and farmland are estimates per food type, not measurements.
 
 ---
 

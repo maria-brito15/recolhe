@@ -6,8 +6,6 @@
 
 O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 2026), e depois virou um projeto pessoal, desenvolvido somente por mim.
 
-**[Abrir a demonstração](https://maria-brito15.github.io/recolhe/)**, com contas de teste e sem instalar nada.
-
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -15,6 +13,8 @@ O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 
 ![Prisma](https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
+
+**Demo:** https://maria-brito15.github.io/recolhe/
 
 ![Página inicial do ReColhe e telas de previsão e rota no celular](docs/telas.webp)
 
@@ -30,6 +30,8 @@ O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 
 - [API](#api)
 - [Decisões de implementação](#decisões-de-implementação)
 - [Segurança](#segurança)
+- [Testes](#testes)
+- [Limitações](#limitações)
 
 ## Demonstração no navegador
 
@@ -132,15 +134,6 @@ docker compose up --build
 docker compose run --rm migrate npm run db:seed   # opcional
 ```
 
-### Testes
-
-Os testes apagam os dados do banco que usam. Por segurança, só aceitam um banco local com nome terminado em `_test`.
-
-```bash
-docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
-TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
-```
-
 ### Variáveis de ambiente
 
 | Variável | Descrição |
@@ -235,6 +228,22 @@ O `vercel.json` agenda as tarefas a cada 15 minutos, o que pede um plano da Verc
 - Comparação de segredos em tempo constante
 - Registro de auditoria das ações importantes
 - Limite de tentativas de login e de cadastro, guardado na memória de cada instância
+
+## Testes
+
+Os testes apagam os dados do banco que usam. Por segurança, só aceitam um banco local com nome terminado em `_test`.
+
+```bash
+docker run -d --name recolhe-teste -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=recolhe_test -p 55432:5432 postgres:16-alpine
+TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:55432/recolhe_test npm test
+```
+
+## Limitações
+
+- Sem as chaves de IA, rotas e e-mail, a previsão e as distâncias usam cálculos próprios, e os avisos não são enviados.
+- O limite de tentativas de login fica na memória de cada instância.
+- As tarefas a cada 15 minutos pedem um plano da Vercel que aceite essa frequência, ou um agendador externo.
+- Água, CO₂e e área agrícola são estimativas por tipo de alimento, não medições.
 
 ---
 
