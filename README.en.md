@@ -6,6 +6,8 @@
 
 ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 2026), and later became a personal project, developed solely by me.
 
+**[Open the demo](https://maria-brito15.github.io/recolhe/)**, with test accounts and nothing to install.
+
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -18,6 +20,7 @@ ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 
 
 ## Contents
 
+- [In-browser demo](#in-browser-demo)
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [How it works](#how-it-works)
@@ -27,6 +30,19 @@ ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 
 - [API](#api)
 - [Implementation decisions](#implementation-decisions)
 - [Security](#security)
+
+## In-browser demo
+
+GitHub Pages only hosts files, and keeping a server and a database online costs money. So the demo brings both into the browser: the routes, rules and validation are the ones in this repository, and the database is PostgreSQL in WebAssembly ([PGlite](https://pglite.dev)) with the same migrations. The app's test suite also runs on that database.
+
+What differs: data stays only in the visitor's browser, e-mails and webhooks are not really sent, forecasting uses the statistical calculation instead of AI, and routes use straight-line distance.
+
+```bash
+npm run demo:test    # app tests on PGlite
+npm run demo:build   # builds the static site into .demo/out
+```
+
+The adaptation code is in [`demo/`](demo). Pushing to `main` publishes the new version.
 
 ## Features
 

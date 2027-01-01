@@ -6,6 +6,8 @@
 
 O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 2026), e depois virou um projeto pessoal, desenvolvido somente por mim.
 
+**[Abrir a demonstração](https://maria-brito15.github.io/recolhe/)**, com contas de teste e sem instalar nada.
+
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
 ![React 19](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
@@ -18,6 +20,7 @@ O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 
 
 ## Sumário
 
+- [Demonstração no navegador](#demonstração-no-navegador)
 - [Funcionalidades](#funcionalidades)
 - [Tecnologias](#tecnologias)
 - [Como funciona](#como-funciona)
@@ -27,6 +30,19 @@ O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 
 - [API](#api)
 - [Decisões de implementação](#decisões-de-implementação)
 - [Segurança](#segurança)
+
+## Demonstração no navegador
+
+O GitHub Pages só hospeda arquivos, e manter um servidor e um banco no ar tem custo. Por isso a demonstração leva os dois para dentro do navegador: as rotas, as regras e as validações são as deste repositório, e o banco é um PostgreSQL em WebAssembly ([PGlite](https://pglite.dev)) com as mesmas migrações. A suíte de testes do app também roda sobre esse banco.
+
+O que muda: os dados ficam só no navegador de quem acessa, e-mails e webhooks não saem de verdade, a previsão usa a conta estatística no lugar da IA e a rota usa distância em linha reta.
+
+```bash
+npm run demo:test    # testes do app sobre o PGlite
+npm run demo:build   # gera o site estático em .demo/out
+```
+
+O código da adaptação está em [`demo/`](demo). O envio para a `main` publica a nova versão.
 
 ## Funcionalidades
 
