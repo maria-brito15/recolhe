@@ -14,7 +14,7 @@ ReColhe started as an academic project, at the PUC Minas Hackathon (Desafio ODS 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
 
-**Demo:** https://maria-brito15.github.io/recolhe/
+**Demo:** https://maria-brito15.github.io/recolhe/en/ ([in Portuguese](https://maria-brito15.github.io/recolhe/))
 
 ![ReColhe home page, with the forecast and route screens on a phone](docs/telas.webp)
 
@@ -43,6 +43,8 @@ What differs: data stays only in the visitor's browser, e-mails and webhooks are
 npm run demo:test    # app tests on PGlite
 npm run demo:build   # builds the static site into .demo/out
 ```
+
+The demo exists in English and in Portuguese, each with its own data. The translation happens at build time, from [`demo/idiomas/en.txt`](demo/idiomas/en.txt), and the build stops if a screen text has no translation. The full app is in Portuguese only.
 
 The adaptation code is in [`demo/`](demo). Pushing to `main` publishes the new version.
 

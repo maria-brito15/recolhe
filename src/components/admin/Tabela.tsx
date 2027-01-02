@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 
 export function Tabela({ children }: { children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-linha">
+    <div role="region" aria-label="Tabela" tabIndex={0} className="overflow-x-auto rounded-2xl border border-linha">
       <table className="w-full text-sm border-collapse">{children}</table>
     </div>
   );

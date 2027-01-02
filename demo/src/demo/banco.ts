@@ -4,8 +4,9 @@ import { Buffer } from "buffer";
 import { PrismaClient } from "@/gerado/client";
 import { MIGRACOES } from "./migracoes";
 
-const NOME = "recolhe-demo";
-const BASE = process.env.NEXT_PUBLIC_DEMO_BASE;
+// Os dados de exemplo mudam com o idioma, então cada um tem o seu banco.
+const NOME = process.env.NEXT_PUBLIC_DEMO_IDIOMA === "en" ? "recolhe-demo-en" : "recolhe-demo";
+const RAIZ = process.env.NEXT_PUBLIC_DEMO_RAIZ;
 
 let cliente: PrismaClient | undefined;
 
@@ -26,7 +27,7 @@ function reservarAba(): Promise<boolean> {
 }
 
 async function baixar(nome: string): Promise<Response> {
-  const resposta = await fetch(`${BASE}/motor/${nome}`);
+  const resposta = await fetch(`${RAIZ}/motor/${nome}`);
   if (!resposta.ok) throw new Error(`Não foi possível baixar ${nome} (${resposta.status})`);
   return resposta;
 }

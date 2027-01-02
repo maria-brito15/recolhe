@@ -1,6 +1,6 @@
 import type { Session } from "next-auth";
 
-const CHAVE = "recolhe-demo-sessao";
+const CHAVE = process.env.NEXT_PUBLIC_DEMO_IDIOMA === "en" ? "recolhe-demo-sessao-en" : "recolhe-demo-sessao";
 const ouvintes = new Set<() => void>();
 let texto: string | null | undefined;
 let sessao: Session | null = null;

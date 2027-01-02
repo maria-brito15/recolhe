@@ -14,7 +14,7 @@ O ReColhe começou como projeto acadêmico, no Hackathon PUC Minas (Desafio ODS 
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Gemini API](https://img.shields.io/badge/Gemini_API-8E75B2?logo=googlegemini&logoColor=white)
 
-**Demo:** https://maria-brito15.github.io/recolhe/
+**Demo:** https://maria-brito15.github.io/recolhe/ ([em inglês](https://maria-brito15.github.io/recolhe/en/))
 
 ![Página inicial do ReColhe e telas de previsão e rota no celular](docs/telas.webp)
 
@@ -43,6 +43,8 @@ O que muda: os dados ficam só no navegador de quem acessa, e-mails e webhooks n
 npm run demo:test    # testes do app sobre o PGlite
 npm run demo:build   # gera o site estático em .demo/out
 ```
+
+A demonstração existe em português e em inglês, cada uma com os seus dados. A tradução é feita na montagem, a partir de [`demo/idiomas/en.txt`](demo/idiomas/en.txt), e a montagem para se algum texto de tela ficar sem tradução. O aplicativo completo continua só em português.
 
 O código da adaptação está em [`demo/`](demo). O envio para a `main` publica a nova versão.
 

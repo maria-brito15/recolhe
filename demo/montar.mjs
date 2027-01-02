@@ -5,12 +5,20 @@ import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { lerDicionario, traduzir } from "./idiomas/traduzir.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
 const alvo = join(raiz, ".demo");
 const base = process.env.DEMO_BASE ?? "/recolhe";
 const site = process.env.DEMO_SITE ?? "https://maria-brito15.github.io";
-const env = { ...process.env, NEXT_PUBLIC_DEMO_BASE: base, NEXT_PUBLIC_APP_URL: `${site}${base}`, NEXT_TELEMETRY_DISABLED: "1" };
+const env = {
+  ...process.env,
+  NEXT_PUBLIC_DEMO_RAIZ: base,
+  NEXT_PUBLIC_DEMO_BASE: base,
+  NEXT_PUBLIC_DEMO_IDIOMA: "pt",
+  NEXT_PUBLIC_APP_URL: `${site}${base}`,
+  NEXT_TELEMETRY_DISABLED: "1",
+};
 const rodar = (...args) => execFileSync("npx", args, { cwd: alvo, stdio: "inherit", env });
 const no = (...partes) => join(alvo, ...partes);
 
@@ -68,7 +76,7 @@ trocar("prisma/schema.prisma", [
 rodar("prisma", "generate", "--schema", "prisma/schema.prisma");
 trocar("src/gerado/internal/class.ts", [
   'const { default: module } = await import("./query_compiler_fast_bg.wasm?module")\n    return module',
-  "return WebAssembly.compile(await (await fetch(`${process.env.NEXT_PUBLIC_DEMO_BASE}/motor/prisma.wasm`)).arrayBuffer())",
+  "return WebAssembly.compile(await (await fetch(`${process.env.NEXT_PUBLIC_DEMO_RAIZ}/motor/prisma.wasm`)).arrayBuffer())",
 ]);
 mkdirSync(no("public/motor"));
 renameSync(no("src/gerado/internal/query_compiler_fast_bg.wasm"), no("public/motor/prisma.wasm"));
@@ -194,11 +202,61 @@ for (const [pasta, links] of [
 writeFileSync(no("src/app/globals.css"), readFileSync(no("src/app/globals.css"), "utf8").replace('@import "tailwindcss";', '@import "tailwindcss" source("..");'));
 
 rodar("next", "build");
+renameSync(no("out"), no("out-pt"));
+
+// Versão em inglês, em /en: os mesmos arquivos, com os textos trocados e um banco só dela.
+const fonte = arquivos(no("src")).filter((a) => /\.tsx?$/.test(a));
+traduzir(
+  fonte.filter((a) => !/[\\/](gerado[\\/].*|demo[\\/](migracoes|cripto|rotas)\.ts|lib[\\/]pdf\.ts|lib[\\/]ai[\\/]gemini\.ts)$/.test(a)),
+  lerDicionario(join(raiz, "demo/idiomas/en.txt")),
+  [
+    /Error$/, // nomes de classes de erro
+    /^(Content-|Credentials|userSpaceOnUse|url\(|translate\(|max\(|attachment|Bearer|shrink-0|opacity-50)/,
+    /^<span class="marcador|openstreetmap\.org/,
+    // Nunca chegam à tela: pedidos à IA, e-mail em HTML (nada é enviado) e avisos de configuração.
+    /^(Para o alimento|Você é o motor|Você é um especialista|Estabelecimento: \{0\}|<div style=|O seed é só|Sem fatores ambientais|Resposta da IA|OpenRouteService|OPENROUTE|ORS respondeu|VROOM|validar autorização|ReColhe <nao)/,
+  ],
+);
+for (const arquivo of fonte) {
+  const original = readFileSync(arquivo, "utf8");
+  const texto = original.replaceAll('"pt-BR"', '"en-GB"').replaceAll('"pt_BR"', '"en_GB"').replaceAll(`"${base}/`, `"${base}/en/`);
+  if (texto !== original) writeFileSync(arquivo, texto);
+}
+trocar("src/app/(site)/previsao/page.tsx", ['placeholder="tomate"', 'placeholder="tomato"']);
+trocar("src/lib/rotulos.ts", ['ONG: "ONG"', 'ONG: "Nonprofit"']);
+// O alimento é reconhecido pelo nome: sem isto, o impacto e o desenho sairiam errados em inglês.
+trocar(
+  "src/lib/ai/metricas-ambientais.ts",
+  ['"carne",', '"carne", "beef", "meat", "steak",'],
+  ['"frango"', '"frango", "chicken"'],
+  ['"arroz"', '"arroz", "rice"'],
+  ['["tomate"]', '["tomate", "tomato", "tomatoes"]'],
+  ['"verdura",', '"verdura", "vegetable", "green", "lettuce", "kale", "cucumber", "pepper", "zucchini", "cabbage",'],
+  ['"fruta",', '"fruta", "fruit", "mango", "mangoes", "papaya", "orange", "apple", "watermelon", "pineapple",'],
+  ['"batata",', '"batata", "potato", "potatoes", "cassava", "carrot", "beet", "yam",'],
+  ['"pao",', '"pao", "bread", "wheat", "flour",'],
+  ['"feijao",', '"feijao", "bean", "lentil",'],
+  ['"leite",', '"leite", "milk", "yogurt",'],
+  ['"ovo"', '"ovo", "egg"'],
+);
+trocar(
+  "src/components/ui/Alimento.tsx",
+  ["[/tomate/", "[/tomat/"],
+  ["/banana|", "/banana|fruit|mango|papaya|orange|apple|melon|"],
+  ["/cenoura|", "/cenoura|carrot|potato|cassava|beet|yam|"],
+  ["/p[aã]o|", "/bread|cake|flour|p[aã]o|"],
+  ["/verdura|", "/vegetable|greens|lettuce|kale|cabbage|zucchini|cucumber|pepper|verdura|"],
+  ["/arroz|", "/rice|beans?|grain|lentil|arroz|"],
+);
+Object.assign(env, { NEXT_PUBLIC_DEMO_BASE: `${base}/en`, NEXT_PUBLIC_DEMO_IDIOMA: "en", NEXT_PUBLIC_APP_URL: `${site}${base}/en` });
+rodar("next", "build");
+rmSync(no("out/motor"), { recursive: true });
+renameSync(no("out"), no("out-pt/en"));
+renameSync(no("out-pt"), no("out"));
 
 // Sem extensão, o GitHub Pages serviria a imagem de compartilhamento como arquivo para baixar.
 const saida = no("out");
-const imagem = arquivos(saida).find((a) => /opengraph-image[^/.]*$/.test(a));
-if (imagem) {
+for (const imagem of arquivos(saida).filter((a) => /opengraph-image[^/.]*$/.test(a))) {
   renameSync(imagem, `${imagem}.png`);
   const nome = imagem.split(sep).pop();
   for (const html of arquivos(saida).filter((a) => a.endsWith(".html"))) {

@@ -14,7 +14,7 @@ const IGUAL = [
 ];
 
 const MUDA = [
-  ["Os dados são só seus", "Ficam neste navegador. Quem abrir o site em outro aparelho começa do zero."],
+  ["Os dados são só seus", "Ficam neste navegador, e cada idioma tem os seus. Quem abrir o site em outro aparelho começa do zero."],
   ["Nada é enviado", "E-mails não saem, e as entregas de webhook são simuladas. O mapa usa imagens do OpenStreetMap."],
   ["Previsão e rota sem serviços externos", "A previsão usa a conta estatística no lugar da IA, e a rota usa distância em linha reta."],
   ["Os prazos correm com a página aberta", "No sistema completo, uma tarefa agendada no servidor encerra os convites vencidos."],
